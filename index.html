@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIJ Market Watch</title>
+<style>
+:root {
+  --surface-0: #f0efec; --surface-1: #f7f6f3; --surface-2: #ffffff;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+  --border: rgba(11,11,11,0.10); --accent: #2a78d6; --grid: #e1e0d9;
+  --up: #006300; --down: #d03b3b; --warning: #ba7517;
+  --warn-bg: rgba(250,178,25,0.12); --spark: #2a78d6; --spark-wash: rgba(42,120,214,0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-0: #0b0b0b; --surface-1: #1a1a19; --surface-2: #242423;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --border: rgba(255,255,255,0.12); --accent: #3987e5; --grid: #2c2c2a;
+    --up: #0ca30c; --down: #e66767; --warning: #eda100;
+    --warn-bg: rgba(250,178,25,0.10); --spark: #3987e5; --spark-wash: rgba(57,135,229,0.12);
+  }
+}
+:root[data-theme="dark"] {
+  --surface-0: #0b0b0b; --surface-1: #1a1a19; --surface-2: #242423;
+  --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #898781;
+  --border: rgba(255,255,255,0.12); --accent: #3987e5; --grid: #2c2c2a;
+  --up: #0ca30c; --down: #e66767; --warning: #eda100;
+  --warn-bg: rgba(250,178,25,0.10); --spark: #3987e5; --spark-wash: rgba(57,135,229,0.12);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem 1rem 3rem; background: var(--surface-0); color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55;
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 28px 0 4px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+h2 .when { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.sub { font-size: 13px; color: var(--text-secondary); margin: 2px 0 0; }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase;
+  padding: 1px 8px; border-radius: 9px; vertical-align: 2px; }
+.badge.live { background: rgba(12,163,12,0.12); color: var(--up); }
+.badge.weekly { background: var(--surface-2); color: var(--text-muted); border: 0.5px solid var(--border); }
+.card { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-top: 10px; }
+.tile { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px 12px; }
+.tile .label { font-size: 13px; color: var(--text-muted); }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile .value small { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+.tile .delta { font-size: 13px; margin-top: 1px; }
+.tile .subline { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.tile .foot { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
+.tile svg { display: block; width: 100%; height: 42px; margin-top: 8px; }
+.up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--text-muted); }
+.alert { display: flex; gap: 10px; align-items: flex-start; background: var(--warn-bg);
+  border: 0.5px solid rgba(250,178,25,0.45); border-radius: 12px; padding: 12px 16px; margin-top: 12px; font-size: 14px; }
+.alert .ic { flex: none; font-size: 16px; line-height: 1.4; }
+.alert b { color: var(--warning); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 10px 16px 6px; border-bottom: 0.5px solid var(--border); }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td { padding: 9px 16px; border-bottom: 0.5px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr.mine td { background: var(--surface-1); font-weight: 600; }
+tr.mine td .tag-mine { font-size: 10.5px; font-weight: 700; letter-spacing: .4px; color: var(--accent); margin-left: 6px; }
+.steer { padding: 12px 16px; border-bottom: 0.5px solid var(--border); }
+.steer:last-child { border-bottom: none; }
+.steer .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.steer .sname { font-size: 14.5px; font-weight: 600; min-width: 170px; }
+.steer .call { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 1px 8px; border-radius: 9px; }
+.steer .call.push { background: rgba(12,163,12,0.12); color: var(--up); }
+.steer .call.defend { background: var(--warn-bg); color: var(--warning); }
+.steer .call.hold { background: var(--surface-1); color: var(--text-muted); border: 0.5px solid var(--border); }
+.steer .sig { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+.steer .act { font-size: 13px; margin-top: 4px; }
+.season { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 8px; }
+.season div { text-align: center; font-size: 11px; padding: 6px 2px; border-radius: 6px; background: var(--surface-1); line-height: 1.3; }
+.season div b { display: block; font-size: 13px; }
+.season div.hi { background: rgba(12,163,12,0.12); color: var(--up); }
+.season div.lo { background: var(--warn-bg); color: var(--warning); }
+.season div.now { outline: 1.5px solid var(--accent); }
+.gas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-top: 10px; }
+.gas { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.gas .top { display: flex; justify-content: space-between; align-items: baseline; }
+.gas .name { font-size: 15px; font-weight: 600; }
+.gas .gwp { font-size: 11.5px; color: var(--text-muted); }
+.gas .trend { font-size: 13px; margin-top: 3px; }
+.gas .note { font-size: 12.5px; color: var(--text-secondary); margin-top: 5px; }
+.out { padding: 12px 16px; border-bottom: 0.5px solid var(--border); }
+.out:last-child { border-bottom: none; }
+.out .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.out .oname { font-size: 14.5px; font-weight: 600; min-width: 130px; }
+.out .ocall { font-size: 13px; font-weight: 600; }
+.out .orange { font-size: 13px; color: var(--text-secondary); }
+.out .oconf { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+.out .owhy { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+.reg { padding: 12px 16px; border-bottom: 0.5px solid var(--border); display: flex; gap: 12px; }
+.reg:last-child { border-bottom: none; }
+.reg .tag { flex: none; width: 58px; font-size: 11px; font-weight: 700; letter-spacing: .4px; color: var(--text-muted); padding-top: 2px; }
+.reg .body { font-size: 13.5px; }
+.reg .body a { color: var(--accent); text-decoration: none; }
+.reg .body a:hover { text-decoration: underline; }
+.imp { padding: 4px 0 4px 0; font-size: 14px; display: flex; gap: 10px; }
+.imp .dot { flex: none; color: var(--accent); }
+.legend { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
+.trend { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; position: relative; }
+.trend h3 { font-size: 14px; font-weight: 600; margin: 0; }
+.trend .unit { font-size: 11.5px; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+.trend svg { display: block; width: 100%; height: 170px; margin-top: 6px; cursor: crosshair; }
+.trend .why { font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; }
+.trend .why b { color: var(--text-primary); }
+.trend .src { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+.tt { position: absolute; display: none; background: var(--surface-2); border: 0.5px solid var(--border);
+  border-radius: 8px; padding: 5px 10px; font-size: 12px; pointer-events: none; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18); z-index: 5; }
+#live-status { font-size: 12.5px; color: var(--text-muted); }
+#live-status.err { color: var(--down); }
+button.refresh { height: 30px; padding: 0 12px; border: 0.5px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 13px; cursor: pointer; }
+button.refresh:hover { background: var(--surface-1); }
+footer { font-size: 12px; color: var(--text-muted); margin-top: 32px; line-height: 1.7; }
+footer a { color: var(--accent); }
+@media (max-width: 640px) { body { padding-top: 1.25rem; } .tile .value { font-size: 23px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+    <div>
+      <h1>PT Bina Indojaya — Market Watch</h1>
+      <p class="sub">Copper · freight · rupiah · refrigerant regulation — the inputs that move parts prices.</p>
+    </div>
+    <div style="text-align:right;">
+      <button class="refresh" id="refresh-btn">↻ Refresh live data</button>
+      <div id="live-status" style="margin-top:6px;">Loading live prices…</div>
+    </div>
+  </header>
+
+  <div class="alert" id="stale-alert" style="display:none;"><span class="ic">⏰</span><span id="stale-text"></span></div>
+
+  <!-- ============ LIVE ============ -->
+  <h2>Metals &amp; currency <span class="badge live">live</span> <span class="when">auto-refreshes every 5 min while open</span></h2>
+  <div class="tiles" id="live-tiles">
+    <div class="tile">
+      <div class="label">Copper — SHFE Shanghai (Sina)</div>
+      <div class="value" id="shfe-cny">—</div>
+      <div class="delta" id="shfe-delta"></div>
+      <div class="subline" id="shfe-sub"></div>
+      <svg id="shfe-spark" viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="foot" id="shfe-foot">The exchange your Chinese suppliers price against. Quote incl. 13% China VAT.</div>
+    </div>
+    <div class="tile">
+      <div class="label">Copper — landed reference</div>
+      <div class="value" id="cu-idr">—</div>
+      <div class="delta">&nbsp;</div>
+      <div class="subline">Rp per kg from SHFE ex-VAT × today's CNY rate (ex-freight, ex-duty). Sanity check for tube &amp; coil quotes.</div>
+      <div class="foot" id="cu-idr-foot"></div>
+    </div>
+    <div class="tile">
+      <div class="label">Copper — COMEX (world)</div>
+      <div class="value" id="cu-t">—</div>
+      <div class="delta" id="cu-delta"></div>
+      <div class="subline" id="cu-sub"></div>
+      <svg id="cu-spark" viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="foot" id="cu-foot">Waiting for first reading…</div>
+    </div>
+    <div class="tile">
+      <div class="label">US dollar — rupiah</div>
+      <div class="value" id="fx-idr">—</div>
+      <div class="delta" id="fx-delta"></div>
+      <div class="subline" id="fx-sub"></div>
+      <svg id="fx-spark" viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="foot" id="fx-foot"></div>
+    </div>
+    <div class="tile">
+      <div class="label">LME official — weekly reference</div>
+      <div class="value" id="lme-cu">—</div>
+      <div class="delta">&nbsp;</div>
+      <div class="subline" id="lme-al"></div>
+      <div class="foot" id="lme-foot"></div>
+    </div>
+  </div>
+  <div class="legend">Standard market colors: <span class="up">▲ green = up</span>, <span class="down">▼ red = down</span>. SHFE sparkline = last 30 trading days (Sina data); COMEX &amp; FX sparklines build from each visit.</div>
+
+  <!-- ============ FREIGHT ============ -->
+  <h2>Container freight <span class="badge weekly">weekly</span> <span class="when" id="freight-when"></span></h2>
+  <div class="tiles" id="freight-row">
+    <div class="tile">
+      <div class="label" id="jkt-label">Ningbo → Jakarta (Tanjung Priok)</div>
+      <div class="value" id="jkt-val">—</div>
+      <div class="delta" id="jkt-delta"></div>
+      <div class="subline" id="jkt-sub"></div>
+      <div class="foot" id="jkt-foot"></div>
+    </div>
+    <div class="tile">
+      <div class="label">NCFI — Ningbo composite index</div>
+      <div class="value" id="ncfi-val">—</div>
+      <div class="delta" id="ncfi-delta"></div>
+      <div class="subline">All 21 export routes from Ningbo-Zhoushan — the demand gauge for your origin port.</div>
+      <div class="foot" id="ncfi-foot"></div>
+    </div>
+    <div class="tile">
+      <div class="label">Drewry WCI — global composite</div>
+      <div class="value" id="wci-val">—</div>
+      <div class="delta" id="wci-delta"></div>
+      <svg id="wci-spark" viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="foot" id="wci-foot"></div>
+    </div>
+  </div>
+  <div class="card" style="overflow:hidden;margin-top:12px;">
+    <table aria-label="Spot rates by lane">
+      <thead><tr><th>Lane (spot, per 40ft)</th><th class="num">USD</th><th class="num">change</th></tr></thead>
+      <tbody id="lane-rows"></tbody>
+    </table>
+  </div>
+  <div class="alert" id="freight-alert" style="display:none;"><span class="ic">⚠️</span><span id="freight-alert-text"></span></div>
+
+  <!-- ============ 12-MONTH TRENDS ============ -->
+  <h2>12-month trends — and what drove them <span class="when">hover a chart for exact values</span></h2>
+  <div class="trend-grid">
+    <div class="trend">
+      <h3>Copper <span class="unit" id="tcu-unit">SHFE monthly close, USD/t ex-VAT</span></h3>
+      <svg id="tcu"></svg><div class="tt" id="tcu-tt"></div>
+      <div class="why" id="tcu-why"></div>
+      <div class="src">Monthly closes from Sina Finance (SHFE CU0), converted at today's CNY rate.</div>
+    </div>
+    <div class="trend">
+      <h3>Freight <span class="unit" id="tfr-unit"></span></h3>
+      <svg id="tfr"></svg><div class="tt" id="tfr-tt"></div>
+      <div class="why" id="tfr-why"></div>
+      <div class="src" id="tfr-src"></div>
+    </div>
+    <div class="trend">
+      <h3>Refrigerant <span class="unit" id="tgas-unit"></span></h3>
+      <svg id="tgas"></svg><div class="tt" id="tgas-tt"></div>
+      <div class="why" id="tgas-why"></div>
+      <div class="src" id="tgas-src"></div>
+    </div>
+  </div>
+
+  <!-- ============ REFRIGERANTS ============ -->
+  <h2>Refrigerants — price pressure <span class="badge weekly">weekly</span> <span class="when" id="gas-when"></span></h2>
+  <div class="gas-grid" id="gas-grid"></div>
+
+  <h2>Outlook — next 1–3 months <span class="badge weekly">weekly</span> <span class="when" id="out-when"></span></h2>
+  <div class="card" id="out-list" style="overflow:hidden;margin-top:10px;"></div>
+  <div class="legend" id="out-disclaimer"></div>
+
+  <h2>Regulation watch <span class="badge weekly">weekly</span> <span class="when">Indonesia &amp; worldwide</span></h2>
+  <div class="card" id="reg-list" style="overflow:hidden;margin-top:10px;"></div>
+
+  <h2>What this means for BIJ this week</h2>
+  <div class="card" style="padding:12px 18px;margin-top:10px;" id="imp-list"></div>
+
+  <!-- ============ ADS STEERING ============ -->
+  <h2>Ads steering — which product line to push <span class="badge live">live + weekly</span> <span class="when" id="steer-when"></span></h2>
+  <div class="card" id="steer-list" style="overflow:hidden;margin-top:10px;"></div>
+  <div class="card" style="padding:12px 16px;margin-top:10px;">
+    <div style="font-size:13px;font-weight:600;">Demand calendar — LeadGen conversions per day, 2026 (index, 100 = average month)</div>
+    <div class="season" id="steer-season"></div>
+    <div class="legend" id="steer-season-note" style="margin-top:8px;"></div>
+  </div>
+  <div class="legend" id="steer-foot"></div>
+
+  <footer>
+    Live prices: <a href="https://finance.sina.com.cn" target="_blank" rel="noopener">Sina Finance</a> (SHFE copper, main contract CU0),
+    <a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a> (COMEX copper) and
+    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a> (USD/IDR) — free feeds, may be minutes delayed.
+    Weekly figures (LME, Drewry WCI, NCFI/Ningbo–Jakarta rates, refrigerant &amp; regulatory intel) are researched and written into this file —
+    <span id="weekly-stamp"></span>, refreshed every Monday by Claude's scheduled task <em>BIJ: weekly market watch update</em>.
+    Reference only, not trading advice.
+  </footer>
+</div>
+
+<script>
+/* ================================================================
+   WEEKLY_DATA — edited by Claude on the weekly research pass.
+   Keep structure; update numbers, dates, notes. Set `updated` to the
+   research date. Freight history: append one point per week, keep ~26.
+   ================================================================ */
+const WEEKLY_DATA = {
+  updated: "2026-12-15",
+  lme: {
+    copper:    { usd_t: 12007, asof: "2026-12-11" },
+    aluminium: { usd_t: 2975, asof: "2026-12-11" }
+  },
+  freight: {
+    jakarta: {
+      asof: "2026-12",
+      fcl40: "≈$930", fcl20: "$610–820",
+      deltaPct: 0, deltaLabel: "vs the November card — the December card (≈$930/40GP, $610–820/20GP, snapshot ~$715) is unchanged for a second week; it still sits ~42% below the October card ($1,440–1,760/40ft) this board showed in autumn",
+      transit: "10–14 days nominal to Tanjung Priok (6–8 days port-to-port from Shanghai); Chinese New Year falls on 6 Feb 2027, so the pre-holiday squeeze starts mid-January",
+      note: "The forwarder card has not moved: Sino-Shipping's China → Jakarta card is still labelled 'Rates updated December 2026' at ≈$930 per 40GP and $610–820 per 20GP (snapshot ~$715), trend '=' and 'unchanged from November, +0%'. That is ~42% below the October range of $1,440–1,760 and below the September range ($1,170–1,430). The indices around it have turned up, though, and this is the week the pre-Chinese-New-Year season showed in the numbers: NCFI's composite jumped <b>3.0% to 2,550.9 on 11 Dec</b> (10 of 21 routes up, 9 down, East South America +36.4%), SCFI rose a third straight week, <b>+3.03% to 3,715.6</b> (11 Dec), and Drewry's Intra-Asia Container Index set a <b>record $1,525/40ft (+1%, fourth weekly rise)</b>, which Drewry attributes to pre-CNY peak-season demand. The Southeast Asia pieces were softer than the headlines: the SSE Southeast Asia Freight Index slipped 0.8% to 5,920.9 and the CCFI Southeast route eased 0.3% to 1,583.7 on 11 Dec, so BIJ's lane is lagging the Europe-led surge for now. Drewry's own Shanghai → Jakarta spot was last published at <b>$2,496/40ft (2 Dec, +4%)</b>, still ~2.7× the forwarder card; the Jakarta → Shanghai backhaul rose 5% to $123, which tells you boxes are being repositioned out of Indonesia. East–West noise is pulling tonnage the other way: Drewry's WCI edged up 1% to $4,358 (10 Dec) on Asia–Europe (Rotterdam +6%, Genoa +4%) while the transpacific slid again (Los Angeles −3%), carriers' mid-December FAK increases are in, two Asia–Europe blank sailings are announced for next week (up from one), and Drewry expects Asia–Europe 'to rise further in the coming weeks'. Two dates matter: Chinese New Year on 6 February 2027, three weeks earlier than 2026, so factories close around 30 Jan and the rush lands in the second half of January; and Lebaran on 20 Mar 2027, so goods needed before it must ship by the first week of March. Lock Q1 sailings now at the December card, all-in with CIC/LSS/EBS named, and ask for the $930 level to be held through the CNY surcharge window. Realistic Jakarta arrivals for bookings made this week: first to second week of January. Treat $930 as the base-rate opener, expect all-in quotes between the card and the Drewry spot, and get the number in writing."
+    },
+    ncfi: { value: 2550.9, prev: 2476.18, asof: "2026-12-11" },
+    wci: {
+      value: 4358, asof: "2026-12-10", wow: 1, yoy: 123,
+      history: [
+        // NOTE for future updates: compute y/y against the SAME CALENDAR WEEK of the prior
+        // year, not against whichever 2025 point happens to sit in this array. WCI fell hard
+        // through summer 2025, so a July base flatters an August comparison badly.
+        { d: "2025-12-04", v: 1927 },   // verified actual — y/y base for 3 Dec 2026 (+7% that week)
+        { d: "2025-12-11", v: 1957 },   // verified actual — y/y base for 10 Dec 2026 (+2% that week)
+        { d: "2026-06-25", v: 4156 },
+        { d: "2026-07-02", v: 4530 },
+        { d: "2026-07-09", v: 4639 },
+        { d: "2026-07-16", v: 4547 },
+        { d: "2026-07-23", v: 4374 },
+        { d: "2026-07-30", v: 4255 },
+        { d: "2026-08-06", v: 4297 },
+        { d: "2026-08-13", v: 4339 },
+        { d: "2026-08-20", v: 4526 },
+        { d: "2026-08-27", v: 4473 },
+        { d: "2026-09-03", v: 4465 },
+        { d: "2026-09-10", v: 4476 },
+        { d: "2026-09-17", v: 4500 },
+        { d: "2026-09-24", v: 4468 },
+        { d: "2026-10-01", v: 4434 },
+        { d: "2026-10-08", v: 4351 },
+        { d: "2026-10-15", v: 4485 },
+        { d: "2026-10-22", v: 4585 },
+        { d: "2026-10-29", v: 4429 },
+        { d: "2026-11-05", v: 4389 },
+        { d: "2026-11-12", v: 4305 },
+        { d: "2026-11-19", v: 4176 },
+        { d: "2026-11-26", v: 4032 },
+        { d: "2026-12-03", v: 4308 },
+        { d: "2026-12-10", v: 4358 }
+      ]
+    },
+    scfiNote: "Three notes on the index numbers above. NCFI is the 11 Dec composite of 2,550.9, up 3.0% on 4 Dec's 2,476.2 — the first rise in three weeks; ten of the 21 routes rose, nine fell, two were flat, and the Ningbo exchange reports six of the main ports up and nine down, with East South America (+36.4%) the standout. It is a Ningbo-wide composite dominated by East–West lanes, so read it as direction, not as BIJ's rate. SCFI printed 3,715.6 on 11 Dec (+3.03%, +109.2 points), a third weekly gain led by Europe and the Mediterranean with the US lanes also firmer; the Shanghai exchange's separate Southeast Asia Freight Index slipped 0.8% to 5,920.9 and the CCFI Southeast route eased 0.3% to 1,583.7, so the intra-Asia leg BIJ ships on did not join the rally this week. The WCI y/y of +123% compares $4,358 on 10 Dec 2026 with the verified $1,957 of 11 Dec 2025 (that week was +2%); the 2025 base keeps rising through January, so the y/y number shrinks even with the composite flat. The split that matters to BIJ is unchanged: the global composite has now risen two weeks running ($4,032 → $4,308 → $4,358) on Asia–Europe surcharges, while the Jakarta forwarder card has sat at ≈$930/40GP since the November reset.",
+    lanes: [
+      { name: "Ningbo → Jakarta", usd: 930, wow: 0, mine: true, note: "December forwarder card ≈$930/40GP, $610–820/20GP, unchanged for a second week and ~42% below the October card; SSE Southeast Asia Freight Index 5,920.9 (11 Dec, −0.8%), CCFI Southeast route 1,583.7 (−0.3%); NCFI composite +3.0%; Drewry Intra-Asia index record $1,525 (+1%, 4th straight rise), Shanghai → Jakarta spot last $2,496/40ft (2 Dec, +4%), Jakarta → Shanghai $123 (+5%)" },
+      { name: "Shanghai → Los Angeles", usd: 6523, wow: -3 },
+      { name: "Shanghai → New York",    usd: 7386, wow: 0 },
+      { name: "Shanghai → Rotterdam",   usd: 4244, wow: 6 },
+      { name: "Shanghai → Genoa",       usd: 5793, wow: 4 }
+    ],
+    alert: "<b>The pre-CNY season has started in the indices — lock Q1 bookings at the December card this week.</b> Chinese New Year is <b>6 February 2027</b>, three weeks earlier than this year, and the first signs of the rush are now in print: NCFI <b>+3.0% to 2,550.9</b>, SCFI <b>+3.03% to 3,715.6</b> (third straight rise) and Drewry's Intra-Asia index at a <b>record $1,525/40ft</b> on what Drewry calls pre-holiday peak-season demand. The China → Jakarta forwarder card is still <b>≈$930/40GP and $610–820/20GP</b>, unchanged from November, and the Southeast Asia sub-indices actually eased this week (SSE Southeast Asia −0.8%, CCFI Southeast −0.3%) — so the card is holding, but Drewry's Shanghai → Jakarta spot was last $2,496/40ft and carriers are pulling tonnage toward Asia–Europe (mid-December FAK increases in force, two Asia–Europe blank sailings announced for next week, Drewry expecting further rises). Factories close around 30 Jan and the rush lands in the second half of January. Ask for the $930 level held through the CNY surcharge window on two or three committed January sailings, a fixed <b>all-in</b> rate naming CIC, LSS, EBS and any emergency fuel surcharge, and a written cut-off before 25 Jan. Goods you want in Jakarta before Lebaran (20 Mar 2027) must ship by the first week of March."
+  },
+  trends: {
+    copper: {  // chart data comes live from Sina; only the commentary lives here
+      why: "<b>The December bounce stalled at the Fed: copper gave back its early-month gains and closed the week at the low.</b> LME cash settled <b>$12,007/t on 11 Dec</b>, down 2.1% on the day and the lowest settlement of the month (the week ran $12,007–12,292; 1 Dec was $12,292), still 18% off the September–October records near $14,800–14,900 and about 2.6% above the 25 Nov low of $11,703. The driver was macro, not metal: the <b>Fed raised rates 25 bp to 4.00–4.25% on 9 Dec</b>, its dots point to another 50 bp of tightening in 2027, sticky US inflation data kept those expectations intact, and the dollar held near a 21-month high — SMM's weekly note calls it 'copper rebound stalls as Fed tightening outlook triggers broad market sell-off' and pegs next week's LME range at <b>$11,850–12,400</b>. The physical side still argues for a floor: LME stocks are <b>332,850 t</b> (11 Dec, +1,775 t on the day, up ~50% since mid-October), the cash contract sits ~$48/t under three-month, but the Yangshan import premium is <b>$420/t</b> against last month's record $500, i.e. China is still short of units. The analyst spread widened this week: <b>Citi (10 Dec)</b> argues 'AI alone cannot sustain the rally' — data centres are 2–3% of consumption — and sees <b>$13,000 by mid-2027</b>; <b>UBS</b> sees a recovery toward <b>$15,500 by end-June 2027</b> on grid investment and mine constraints; <b>Standard Chartered (11 Dec)</b> cut its 2027 forecast to <b>$12,388</b>; <b>JPMorgan</b> is at a $11,750 2027 average, <b>BofA</b> at $6.63/lb (≈$14,600/t) with $7.26/lb by end-2027, and <b>Goldman</b> still at $15,400 for 2027 with positioning flagged as the risk. SHFE front-month is ~CNY 92,000–94,000/t (incl. VAT) against 104,390 in mid-November."
+    },
+    freight: {
+      unit: "Drewry WCI, USD per 40ft",
+      series: [
+        { d: "2025-10-23", v: 1746 },
+        { d: "2025-12-04", v: 1927 },
+        { d: "2026-06-04", v: 3550 },
+        { d: "2026-06-25", v: 4156 },
+        { d: "2026-07-02", v: 4530 },
+        { d: "2026-07-09", v: 4639 },
+        { d: "2026-07-16", v: 4547 },
+        { d: "2026-07-23", v: 4374 },
+        { d: "2026-07-30", v: 4255 },
+        { d: "2026-08-06", v: 4297 },
+        { d: "2026-08-13", v: 4339 },
+        { d: "2026-08-20", v: 4526 },
+        { d: "2026-08-27", v: 4473 },
+        { d: "2026-09-03", v: 4465 },
+        { d: "2026-09-10", v: 4476 },
+        { d: "2026-09-17", v: 4500 },
+        { d: "2026-09-24", v: 4468 },
+        { d: "2026-10-01", v: 4434 },
+        { d: "2026-10-08", v: 4351 },
+        { d: "2026-10-15", v: 4485 },
+        { d: "2026-10-22", v: 4585 },
+        { d: "2026-10-29", v: 4429 },
+        { d: "2026-11-05", v: 4389 },
+        { d: "2026-11-12", v: 4305 },
+        { d: "2026-11-19", v: 4176 },
+        { d: "2026-11-26", v: 4032 },
+        { d: "2026-12-03", v: 4308 },
+        { d: "2026-12-10", v: 4358 }
+      ],
+      why: "<b>Second weekly rise, and the pre-CNY season is now visible in every Chinese index — but BIJ's lane has not repriced.</b> Drewry's WCI edged up <b>1% to $4,358 on 10 Dec</b> after the 7% jump to $4,308 a week earlier, with the two halves of the market still diverging: Shanghai–Rotterdam <b>+6% to $4,244</b> and Shanghai–Genoa <b>+4% to $5,793</b> on Asia–Europe demand, European port congestion and mid-December FAK increases, while Shanghai–Los Angeles fell <b>3% to $6,523</b> and New York held at $7,386 on weak US import demand; Drewry expects Asia–Europe to 'rise further in the coming weeks' (two blank sailings announced for next week, up from one) and the transpacific to keep declining (six blanks). The Chinese indices turned the same way: NCFI <b>+3.0% to 2,550.9</b> (11 Dec, ten routes up, East South America +36.4%), SCFI <b>+3.03% to 3,715.6</b> (third straight gain, Europe and the Med leading), and Drewry's Intra-Asia Container Index a <b>record $1,525/40ft (+1%, fourth straight rise)</b>, explicitly on pre-Chinese-New-Year peak-season demand. The pieces that touch BIJ were the exception: the SSE Southeast Asia Freight Index slipped 0.8% to 5,920.9, the CCFI Southeast route eased 0.3%, and the China → Jakarta forwarder card is unchanged at <b>≈$930/40GP, $610–820/20GP</b> for a second week. Drewry's Shanghai → Jakarta spot was last $2,496/40ft (2 Dec), and the Jakarta → Shanghai backhaul rose 5% to $123 as boxes are repositioned for the January rush. WCI y/y is +123% against the 11 Dec 2025 base of $1,957, and that base keeps rising into January, so the y/y number shrinks from here.",
+      src: "Published Drewry WCI readings — the Monday update appends a point each week."
+    },
+    refrigerant: {
+      unit: "R-410A wholesale (US), USD per lb",
+      series: [
+        { d: "2024-07-01", v: 9 },
+        { d: "2025-01-01", v: 10 },
+        { d: "2025-07-01", v: 13 },
+        { d: "2025-10-01", v: 15 },
+        { d: "2026-01-01", v: 17 },
+        { d: "2026-04-01", v: 19 },
+        { d: "2026-07-01", v: 20.5 },
+        { d: "2026-08-01", v: 20.5 },
+        { d: "2026-09-01", v: 20.5 },
+        { d: "2026-10-01", v: 20.5 }
+      ],
+      why: "<b>The plateau cracked upward this week: Chinese producers lifted R-32 and R-125 offers for the first time since the summer, while the benchmarks stayed flat.</b> The first verified December push: 氟务在线 data for <b>11 Dec</b> (via 智通财经, 14 Dec) put R-32 mainstream transactions at <b>CNY 64,500–66,000/t</b> with producers' <b>domestic offers raised to 68,000 (+3,000)</b> and export offers held at 65,000; R-134a mainstream at <b>65,000–67,000</b> with the majors quoting <b>68,000 for both domestic and export</b>; and R-125 at <b>55,000–65,000</b> after what the report calls a large rise, on blending demand. Dongyue Group rose 5% on 14 Dec on the same news, with the brokers' line being 'leaders are holding prices firm' into the 2027 quota year. The benchmarks have not moved yet: the 生意社 R-134a reference printed <b>65,000</b> every day through 14 Dec (Dongyue ex-works 68,000, Quzhou 63,500 on 11 Dec), and R-22 sits at <b>18,167 (14 Dec, +0.93% vs 1 Dec, −9% vs 1 Nov)</b> with Quzhou spot 17,000 for a fourth week and no December Dongyue list price. No new public print for R-410A or R-404A/R-507A blends; the component moves (R-32 +3,000 domestic, R-125 to as much as 65,000) are the read-through. Supply context unchanged: China's 2027 scheme is final (cap 1.853bn tCO₂e, HCFC 151,416 t) but the firm-level 2027 allocation list had still not been published as of 15 Dec, and 2026-quota material must clear Chinese customs by 31 Dec. In the US, online cylinder medians on 8 Dec were R-410A $10.80/lb, R-32 $13.35, R-454B $22.01 and R-22 $24.73 (list-price trackers, a different basis from the $16–20/lb wholesale range this series tracks), AHRI reports October AC/heat-pump shipments +18.1% y/y, and the Q3 European survey (4 Dec) still shows R-134a −4%, R-410A −5%, R-32 −11% q/q. No new wholesale midpoint, so the series is unchanged this month."
+    }
+  },
+  refrigerants: [
+    { gas: "R-32",   gwp: 675,  dir: "up", trend: "Domestic offers lifted to 68,000 (+3,000) on 11 Dec; export held 65,000",
+      note: "The first upward move since the summer. 氟务在线 data for <b>11 Dec</b> (reported by 智通财经 on 14 Dec) put R-32 mainstream transactions at <b>CNY 64,500–66,000/t</b>, with producers' <b>domestic offers raised to 68,000 (+3,000)</b> and <b>export offers held at 65,000</b>; one Zhejiang major was quoting 68,000 domestic / 65,000 export on 11 Dec. That is the first verified December print after six weeks without one (the last were 65,000 domestic / 63,000 export in mid-October), and it is a producer push — 'leaders holding prices firm' into the 2027 quota year — rather than a demand surge: China's October exports were 4,457 t (−17.5% y/y) at an average CNY 53,700/t, and Europe's Q3 survey had R-32 −11% q/q as the 1 Jan 2027 GWP ≥ 150 bans push new equipment to R-290/R-454C. Supply side: the 2027 scheme freezes the cap at 1.853bn tCO₂e with allocations equal to adjusted 2026 quota; the firm-level list had not posted as of 15 Dec. India: DGTR's 18 Sep findings recommend five more years of duty on Chinese R-32, but no Finance Ministry customs notification has appeared — the 1 Dec notification (31/2026-Customs (ADD)) covered aluminium only — and the <b>current duty lapses on 20 Dec</b>; a lapse would briefly pull Chinese R-32 toward India. Action: expect January export quotes at 65,000 or a touch above, buy January needs now rather than after the allocation list, and ask SRF/GFL for an Indonesian R-32 price while the duty question is open." },
+    { gas: "R-410A", gwp: 2088, dir: "up", trend: "Both halves up: R-32 +3,000 domestic, R-125 55,000–65,000 on 11 Dec",
+      note: "Raised from flat to up on its components. No new public R-410A print (last 59,000 domestic / 58,500 export, mid-Oct), but both halves moved on <b>11 Dec</b>: R-32 producers lifted domestic offers to <b>68,000 (+3,000)</b> with export at 65,000, and <b>R-125 is quoted at 55,000–65,000</b> after what 氟务在线 calls a large rise on blending demand — the top of that range is 10,000 above the mid-October 55,000 reference. Weighted 50/50, the blend's component cost is up roughly 5–8% on export quotes if R-125 holds the upper half of its range. Against that: October exports of R-125/R-143a were +550% y/y at CNY 28,200/t (the quota MEE cut on 12 Oct is still getting out), Europe's Q3 survey shows R-410A −5% q/q and −6% y/y, and US online cylinder medians were $10.80/lb on 8 Dec with 80% of HARDI distributors at or above target inventory — so the push is Chinese, not global. What keeps a floor under it: the EU's 24%-of-baseline step and GWP ≥ 150 equipment bans start <b>1 January 2027</b>, US 2027 allowances are 60% of baseline, and R-454B still trades at ~2× R-410A in the US. Buy December–January needs now at 58,500 export before the component rise reaches blend quotes; expect the first chance of a lower number only after the 2027 allocations land and the pre-CNY restock passes." },
+    { gas: "R-134a", gwp: 1430, dir: "up", trend: "Majors to 68,000 domestic and export (11 Dec); benchmark 65,000 flat through 14 Dec",
+      note: "Firm, and the majors have moved first. The 生意社 benchmark has printed <b>CNY 65,000/t every day since 1 November</b> (12月14日 confirmed), with <b>Dongyue ex-works 68,000</b> and <b>Quzhou market 63,500</b> on 11 Dec, unchanged since late November — but 氟务在线's 11 Dec survey has the <b>market mainstream at 65,000–67,000</b> and the <b>majors quoting 68,000 for both domestic and export</b>, i.e. the export quote has been lifted to the domestic list for the first time this cycle. Volumes are the other side of the story: October exports were <b>13,943 t, +34% y/y, +53% m/m</b> at an export average of CNY 55,100/t (+20% y/y), as producers used the 9,200 t of quota MEE shifted into R-134a to restock the Middle East and Southeast Asia before year-end; 2026-quota material must clear customs by 31 Dec. Enforcement is tightening around it (14 t seized in Germany on 19 Nov; WCO Demeter XII 102 t on 1 Dec), Europe's Q3 survey has R-134a −4% q/q, and India's five-year duty on Chinese R-134a ($4,423–5,251/t) stands. Treat <b>65,000–68,000</b> as the December–January export price; more R-134a reached Southeast Asia in Q4 than in Q3, so lead times should stay reasonable even as the quote firms." },
+    { gas: "R-404A", gwp: 3922, dir: "up", trend: "R-125 half up to 55,000–65,000; export blend last 38,500; EU 1 Jan step in 2 wks",
+      note: "Raised from flat to up on the component move. No December print for the blend itself (last Chinese references <b>CNY 54,000/t domestic, 38,500 export</b>, mid-Oct), but its R-125 half was quoted at <b>55,000–65,000 on 11 Dec</b> after a sharp rise on blending demand, and R-143a tracks R-125. The volume picture still argues the rise is a push rather than a shortage — October exports of R-125/R-143a blends and components were <b>2,577 t, +550% y/y</b>, at CNY 28,200/t average — and Europe's Q3 survey (4 Dec) has reclaimed R-404A <b>−5% at service companies and −10% at distributors</b>, R-448A −4%, R-449A −2%, quota permits €14.5–19/tCO₂e. The structural steps are two weeks away: from <b>1 January 2027</b> the EU reference values drop to 24% of baseline (Decision (EU) 2026/1382) and the 35% Q4 import-quota cut rolls into the new year; US 2027 allowances fall to 60% of baseline, with EPA's 8 Dec transport-refrigeration leak-repair exemption keeping US high-GWP service demand alive. Quote short, reprice on restock, cover January cold-chain needs before the component rise reaches blend quotes, and keep building the reclaim line — still the only part of this market getting cheaper." },
+    { gas: "R-22",   gwp: 1810, dir: "flat", trend: "CNY 18,167 for a 2nd week (−9% m/m); Quzhou 17,000 × 4 wks; ID allocation due this month",
+      note: "The slide has paused. The 生意社 R-22 benchmark fell 10% between 1 Nov (20,000) and 1 Dec (18,000), ticked up to <b>18,166.67 on 4 Dec and has printed the same figure every day through 14 Dec</b> (+0.93% vs 1 Dec, −9% vs 1 Nov); the Quzhou market quote is <b>17,000</b> for a fourth week (11 Dec) and Dongyue's last list price was 20,000 on 27 Nov with no December update. October customs data showed <b>R-22 exports of 6,881 t, +45.6% y/y</b> at an average of just CNY 14,600/t as producers cleared 2026 quota into Southeast Asia and Africa; that tonnage must be out of China by 31 Dec, which is why the export average sits so far under domestic spot. Supply next year is flat, not cut: China's 2027 HCFC production quota is 151,416 t, and from 1 Jan 2027 China bans production of R-22 multi-split units. The Indonesian side is the event: under <b>Permen LH/BPLH 25/2025</b> the second-week-of-December application deadline has passed and the <b>Keputusan Menteri setting the 2027 HCFC/HFC import allocation is due in the fourth week of December</b> — nothing had been published by KLH/BPLH or Kemendag as of 15 Dec. Action: <b>hold R-22 stock to 60 days</b>, buy January needs after the allocation decision at the 17,000–18,000 level, keep steering service customers to R-407C and reclaimed gas." },
+    { gas: "R-407C", gwp: 1774, dir: "up", trend: "Both halves firmer: R-134a majors 68,000, R-125 55,000–65,000; R-22 flat at 18,167",
+      note: "The standard R-22 retrofit blend, and both halves moved this week. Its R-134a half is quoted at <b>65,000–67,000 mainstream, 68,000 by the majors for export</b> (11 Dec; benchmark still 65,000), and its R-125 half at <b>55,000–65,000</b> after a sharp rise — so the blend's component cost is up roughly 5–8% on export quotes, while R-22 has stopped falling at 18,167. The conversion premium has therefore widened again and the sales argument has to lean on the installed base, service availability and Indonesia's own 2027 HCFC allocation (decision due in the fourth week of December under Permen 25/2025) rather than on Chinese prices. Two things still help the R-125 half: China's October exports of R-125/R-143a were 2,577 t (+550% y/y) at CNY 28,200/t average, and India's recommended $1,335/t duty on Chinese R-125 (23 Sep) still has no customs notification, so that material keeps looking for Southeast Asian buyers. Europe's Q3 survey shows the family softening (R-134a −4%, R-32 −11%). Stock R-407C with R-22 service parts, price January gas on 65,000 R-134a and 60,000 R-125, and quote conversions actively while R-22 is cheap enough to make the customer's decision easy." },
+    { gas: "R-507A", gwp: 3985, dir: "up", trend: "Tracks R-404A; R-125 up to 55,000–65,000 on 11 Dec",
+      note: "R-404A's twin in cold-chain and freezer systems; last Chinese references <b>CNY 54,000/t domestic, 38,500 export</b> (mid-Oct), no December blend print. Raised from flat to up because its R-125 half was quoted at <b>55,000–65,000 on 11 Dec</b> after a sharp rise on blending demand, and R-143a follows R-125. The availability picture is still better than in Q3 — after MEE's October adjustment added ~3,600 t of R-143a quota, October exports of R-125/R-143a blends and components hit 2,577 t (+550% y/y, +23% m/m) at CNY 28,200/t — so this is a producer push into the 2027 quota year, not a shortage. The regulatory vice tightens on 1 January: EU reference values to 24% of baseline, GWP ≥ 2500 virgin-gas servicing ban, €3/tCO₂e quota fee, Q3 permit prices €14.5–19/tCO₂e; US 2027 allowances at 60% of baseline, with EPA's 8 Dec transport-refrigeration leak-repair exemption keeping US service demand for high-GWP blends alive. Europe's reclaimed R-404A fell 5–10% in Q3, and reclaimed R-507A moves with it. Quote short, reprice on restock, cover January needs now." }
+  ],
+  outlook: {
+    horizon: "Dec 2026 – Mar 2027",
+    disclaimer: "A directional read of current news and analyst views — refreshed every Monday. Indicative only, not something to trade on.",
+    items: [
+      { name: "Copper", dir: "flat", call: "Range-bound, Fed-capped", range: "≈ $11,500–13,000/t LME", conf: "low",
+        why: "<b>Cash settled $12,007 on 11 Dec, the low of the month, after the Fed's 9 Dec hike to 4.00–4.25% and dots for another 50 bp in 2027.</b> The bounce this board expected to fade has faded: a dollar near a 21-month high, LME stocks at 332,850 t (+50% since mid-October), a ~$48 cash discount and fading US tariff expectations cap the upside; Chinese tightness (Yangshan premium $420 vs a $500 record) and the least-long speculative book in seven years hold the floor. The analyst spread is now the widest of the year — <b>Citi $13,000 by mid-2027</b> (10 Dec, 'AI alone cannot sustain the rally'), <b>Standard Chartered 2027 cut to $12,388</b> (11 Dec), <b>JPMorgan $11,750</b>, <b>UBS $15,500 by end-June 2027</b>, <b>BofA ≈$14,600 average / $16,000 by end-2027</b>, <b>Goldman $15,400</b> — and SMM's near-term range is $11,850–12,400. Keep quote validity at <b>5 days</b>, re-cost anything still priced on October copper, and don't pre-buy on the bounce; the next catalysts are the 1 Jan US tariff deadline and January's Fed meeting." },
+      { name: "R-410A", dir: "up", call: "Component push, mild rise", range: "≈ +3% to +10% on Oct quotes", conf: "medium",
+        why: "<b>Raised from flat to up.</b> No new blend print, but both halves moved on 11 Dec: R-32 producers lifted domestic offers to 68,000 (+3,000) with export held at 65,000, and R-125 is quoted at 55,000–65,000 after a sharp rise — a 50/50 blend is up roughly 5–8% on component cost at the top of that range. It is a Chinese producer push into the 2027 quota year ('leaders holding prices firm'), not a global shortage: Europe's Q3 survey has R-410A −5% q/q, US online medians are $10.80/lb with distributors at target inventory, and R-125/R-143a exports were +550% y/y in October. The regulatory floor stays: EU 24% step and GWP ≥ 150 bans from 1 Jan, US allowances at 60%. Buy December–January needs now at the old 58,500 export reference before blend quotes catch up; the first chance of a lower number is after the 2027 allocation list and the pre-CNY restock." },
+      { name: "R-22 (Indonesia)", dir: "flat", call: "Floor near 18,000, rules pending", range: "≈ −5% to +5%", conf: "medium",
+        why: "<b>Changed from down to flat.</b> The Chinese benchmark stopped falling at <b>18,167</b> (same print 4–14 Dec, +0.9% vs 1 Dec, −9% vs 1 Nov), Quzhou spot has held 17,000 for four weeks, and the cheap export tonnage (October +45.6% y/y at CNY 14,600/t) must be out of China by 31 Dec, after which 2027 quota — flat at 151,416 t — sets the pace. The Indonesian event is this fortnight: the <b>2027 national import allocation is due by Keputusan Menteri in the fourth week of December</b> under Permen 25/2025, with nothing published as of 15 Dec; MOP38's $695m fund (vs $965m) means a longer, less-supported legacy tail. Hold stock to 60 days, buy January needs after the allocation decision, keep pushing R-407C and reclaimed gas." },
+      { name: "R-404A / R-507A", dir: "up", call: "R-125 pulls the blends up", range: "≈ flat to +8%", conf: "low",
+        why: "<b>Raised from flat to up, low confidence.</b> The blends themselves have no December print (export last 38,500), but R-125 jumped to 55,000–65,000 on 11 Dec and R-143a follows it, so January blend quotes should firm. Pulling the other way: R-125/R-143a exports +550% y/y in October (material is available), Europe's reclaimed R-404A −5–10% in Q3 and permits at €14.5–19/tCO₂e. Pulling with it: the EU's 1 Jan 2027 reference-value step to 24%, US 2027 allowances at 60% of baseline, and EPA's transport-refrigeration exemption keeping US high-GWP service demand alive. Cover January cold-chain needs before the component rise reaches blend quotes; reclaimed and R-448A/R-449A remain the lines that get cheaper first." },
+      { name: "R-32 / R-134a", dir: "up", call: "Majors lift offers into 2027", range: "≈ +3% to +8%", conf: "medium",
+        why: "<b>Raised from flat to up.</b> On 11 Dec R-32 domestic offers went to <b>68,000 (+3,000)</b> with export held at 65,000, and R-134a majors moved to <b>68,000 for both domestic and export</b> (mainstream 65,000–67,000; benchmark still 65,000) — the first producer price action since the summer, timed for the switch to 2027 quota (list still unpublished as of 15 Dec; 2026 material must clear customs by 31 Dec). Against it: October exports jumped (R-134a +34% y/y, +53% m/m) at slightly lower average prices, Europe's Q3 survey shows R-32 −11% and R-134a −4%, and India's R-32 duty extension still lacks a customs notification with the current duty lapsing 20 Dec. Expect export quotes +3–8% through the pre-CNY window with availability better than in Q3; buy January needs now." }
+    ]
+  },
+  regulatory: [
+    { tag: "ID", html: 'The 2027 allocation decision is due within two weeks. Under <b>Permen LH/BPLH 25/2025</b> (in force 11 Dec 2025) applications for 2027 import recommendations closed in the <b>second week of December</b> (now passed), the national HFC and HCFC import allocation is fixed in the Deputy\'s technical meeting with Perdagangan, Perindustrian, Keuangan and the Batam authority, and the <b>Keputusan Menteri setting the 2027 allocation is due in the fourth week of December</b> (Pasal 28: it weighs the consumption-reduction target, realised consumption and each applicant\'s distribution plan — so Permendag 18/2026 realisation reporting decides BIJ\'s number). Verification of individual applications follows within five working days of the allocation, and recommendations run for one calendar year via REKOMBPO/SINSW. <b>No 2027 figure or notice from KLH/BPLH or Kemendag had been published as of 15 Dec.</b> KLH\'s public line (9 Nov) is that Indonesia is ahead of its ODS phase-out targets and that HFC consumption falls at least 10% from the 2024 baseline from 1 Jan 2029. Standing rules unchanged: <b>Permendag 47/2025</b> cooling-equipment import ban (HCFC-123 added; shipments only exempt if shipped before 1 Jan 2026 and arrived by 31 Jan 2026), Permendag 20/2025 chemical-import licensing with verification on entry. The international money behind HPMP Stage II is thinner — MOP38 settled the <b>2027–29 Multilateral Fund at $695m</b> against $965m for 2024–26 — and ExCom 99 (Montreal, 7–11 Dec) has just closed with no report yet, so funded servicing-sector conversion will be slower and the R-22 legacy tail longer. <a href="https://peraturan.bpk.go.id/Details/345677/permen-lhbplh-no-25-tahun-2025" target="_blank" rel="noopener">Permen LH/BPLH 25/2025 (JDIH BPK)</a> · <a href="https://veritask.ai/en/artikel/regulation-of-the-minister-of-environment-head-of-the-environmental-control-agency-number-25-of-2025-restructuring-import-governance-of-ods-and-hfc-through-schedule-adjustments-and-new-flexibility-schemes" target="_blank" rel="noopener">Veritask summary</a> · <a href="https://www.ahp.id/indonesia-tightens-import-rules-for-cooling-equipment-to-support-environmental-commitments/" target="_blank" rel="noopener">AHP on Permendag 47/2025</a> · <a href="https://koran-jakarta.com/2026-11-09/ri-lampaui-target-penghapusan-bahan-perusak-ozon" target="_blank" rel="noopener">Koran Jakarta (KLH on ODS targets)</a> · <a href="https://enb.iisd.org/montreal-protocol-meeting-parties-ozone-mop38-summary" target="_blank" rel="noopener">ENB MOP38 summary</a>' },
+    { tag: "CN", html: 'BIJ\'s supply side — the producers have started pricing the 2027 quota year, and the firm-level list is still unpublished. The <b>2027 ODS and HFC quota schemes issued 16 Oct</b> (环办大气〔2026〕20号) stand: HFC production <b>frozen at 1.853bn tCO₂e</b> (domestic-use 0.895bn, imports 0.10bn), each firm\'s 2027 allocation equal to its 2026 quota after the permanent adjustments, no 2027 quota for any species a firm was caught making listed ODS with; HCFC production quota <b>151,416 t, unchanged</b>; two adjustment windows (applications by 30 Apr and 31 Aug 2027); from 1 Jan 2027 production of R-22 multi-split units is banned. Applications closed 31 Oct; <b>firm-by-firm 2027 allocations had not been published as of 15 Dec</b> (the 2026 list came out mid-December last year). Export desks stopped quoting 2026 delivery in early November — MEE export approval takes up to 20 working days and 2026-quota material must be exported and customs-cleared by <b>31 Dec</b> — so new orders ship against 2027 allocation (<a href="https://slihe.net/news/refrigerant-export-quotation-paused-2026.html" target="_blank" rel="noopener">exporter notice, 5 Nov</a>). <b>The new fact this week is price:</b> 氟务在线\'s 11 Dec survey (via 智通财经, 14 Dec) has <b>R-32 domestic offers raised to 68,000 (+3,000), export held at 65,000</b>, mainstream 64,500–66,000; <b>R-134a majors at 68,000 for both domestic and export</b>, mainstream 65,000–67,000; <b>R-125 at 55,000–65,000</b> after a large rise on blending demand; brokers (东方证券, 华创证券) frame it as quota-holding leaders holding prices firm, and Dongyue Group rose 5% on 14 Dec. The 生意社 benchmarks have not caught up: R-134a <b>65,000</b> flat since 1 Nov (Dongyue 68,000, Quzhou 63,500 on 11 Dec); <b>R-22 18,167</b> every day 4–14 Dec (Quzhou 17,000, no December Dongyue list). October customs data (reported 30 Nov) remain the volume backdrop: total refrigerant exports 27.9 kt, <b>+33.1% y/y</b> — R-134a 13,943 t (+34.1%), R-32 4,457 t (−17.5%), R-22 6,881 t (+45.6%), R-125/R-143a 2,577 t (+550%). Watch for the allocation list before year-end, get each supplier\'s 2027 tonnage in writing when it posts, and lock January R-32/R-134a/R-125 quotes now. <a href="http://www.chinaiol.com/News/Content/202610/46_69273.html" target="_blank" rel="noopener">ChinaIOL (2027 scheme issued)</a> · <a href="https://cn.investing.com/news/stock-market-news/article-3712363" target="_blank" rel="noopener">智通财经 via Investing.com (11 Dec prices)</a> · <a href="https://r134a.100ppi.com/" target="_blank" rel="noopener">生意社 R-134a</a> · <a href="https://r22.100ppi.com/" target="_blank" rel="noopener">生意社 R-22</a>' },
+    { tag: "IN", html: 'Five days to the R-32 duty deadline and still no notification. DGTR\'s <b>18 Sep final findings</b> (gazetted 28 Sep) recommend five more years of anti-dumping duty on Chinese R-32 (dumping margins 20–70%, price undercutting 20–30%; applicant SRF), its 23 Sep findings recommend a <b>$1,335/t duty on Chinese R-125</b>, and the HFC-blend findings recommend $1,553–2,251/t; all three need Ministry of Finance customs notifications, and <b>none had been issued as of 15 Dec</b> — the Ministry\'s most recent ADD notification (31/2026-Customs (ADD), 1 Dec) covered flat-rolled aluminium from China at $449/t, not refrigerants. The existing R-32 duty (Notification 75/2021-Customs (ADD), 21 Dec 2021) <b>lapses on 20 Dec 2026</b> unless the continuation is notified; the Ministry has acted late on other sunset findings this autumn, so a last-minute notification is still the base case, but a lapse would briefly open India to Chinese R-32 and pull material away from Southeast Asia just as Chinese producers lift offers. The five-year duty on Chinese R-134a ($4,423–5,251/t) is in force. The producers: <b>Gujarat Fluorochemicals</b> says R-32 domestic and export prices are now very close, capacity is fully utilised and 40–50% of sales are on long-term contracts; SRF is redirecting volume from a softer US; <b>Blue Star</b> will unveil R-290 and R-454C/R-32 heat pumps at ISH in March 2027. Read-across for BIJ: with Chinese R-32 export offers at 65,000 and domestic at 68,000, Indian R-32/R-410A is worth a firm price request this month, and Chinese R-125 and blends shut out of India keep looking for buyers here. <a href="https://tpm.in/updates/final-finding-issued-recommending-continuation-of-anti-dumping-duty-on-imports-of-hydrofluorocarbon-hfc-component-r-32-from-china-pr-18-09-2026/" target="_blank" rel="noopener">TPM (R-32 final findings)</a> · <a href="https://gazettetracker.com/g/CG-DL-E-28092026-276550" target="_blank" rel="noopener">Gazette of India</a> · <a href="https://dgtr.gov.in/en/anti-dumping-cases/anti-dumping-investigation-concerning-imports-hydrofluorocarbon-hfc-component-r" target="_blank" rel="noopener">DGTR (R-125 case)</a> · <a href="https://taxguru.in/custom-duty/india-extends-anti-dumping-duty-chinese-flat-rolled-aluminium-products-years.html" target="_blank" rel="noopener">TaxGuru (1 Dec ADD notification)</a>' },
+    { tag: "EU", html: 'Two weeks to the 1 January step; no new rule-making this week. From <b>1 January 2027</b> Implementing Decision (EU) 2026/1382 sets reference values at <b>24% of the 2015 baseline</b> (about 21.7 Mt CO₂e, from 31%), the F-gas Regulation bans placing on the market monoblock heat pumps and self-contained AC up to 50 kW and air-to-water splits up to 12 kW with GWP ≥ 150, and the 35% Q4 import-quota cut (Regulation (EU) 2026/1482) rolls into the 2027 quota; 2027 quota fees of €3/tCO₂e were invoiced in September–October. Prices are easing into it: the Commission\'s <b>Q3 2026 survey</b> (Cooling Post, 4 Dec) has <b>R-134a −4% q/q, R-410A −5% q/q</b>, R-32 −11%, R-448A −4%, R-449A −2%, reclaimed R-404A −5% to −10%, <b>quota authorisations €14.5–19/tCO₂e (−3% q/q)</b>; the EEA\'s 11 Nov report shows 2025 HFC placements 2% under the cap, HFC supply −15% y/y and reclaimed HFCs 13% above EU virgin production. New this fortnight: <b>Solstice has sued in Japan to protect its HFO-1234ze patents</b> (12 Dec), adding to the Chemours/Solstice HFO-blend injunctions that keep R-454B tightly held; the French Refrigeration Association is lobbying for \'realistic and balanced\' outcomes in the ongoing F-gas/PFAS discussions; the US lawsuit alleging R-1234yf causes pinhole leaks in BMW evaporators (5 Dec) lengthens the automotive R-134a service tail. Enforcement: 14 t of R-134a seized in Germany (19 Nov); WCO Demeter XII logged 575 seizures and 102 t of ODS/HFCs (1 Dec); EIA\'s April \'Fakes, Fraud and F-gases\' findings on Italian quota fraud remain the reference case. Read-across: European service demand is softening into the step, so the Chinese export pool BIJ buys from gets marginally less European pull in Q1 — which makes this week\'s Chinese price push a supply-side decision, not a demand signal. <a href="https://www.coolingpost.com/world-news/euro-prices-of-r134a-and-r410a-fall-in-q3/" target="_blank" rel="noopener">Cooling Post (Q3 prices)</a> · <a href="https://www.coolingpost.com/world-news/solstice-takes-legal-action-in-japan-to-protect-1234ze-patents/" target="_blank" rel="noopener">Cooling Post (Solstice Japan)</a> · <a href="https://climate.ec.europa.eu/areas-action/fluorinated-greenhouse-gases/documentation/f-gas-legislation_en" target="_blank" rel="noopener">EU F-gas legislation (Decision 2026/1382)</a>' },
+    { tag: "US", html: 'Demand is strong, the cap is unchanged, and the Fed is hiking. <b>AHRI reports October shipments of central AC and air-source heat pumps up 18.1% y/y</b> (12 Dec) — the clearest sign yet that the A2L transition is not denting US equipment demand — while EPA\'s <b>8 Dec final rule exempts road and intermodal transport refrigeration units from AIM Act leak-repair requirements</b> (charges ≥ 15 lb; ~360,000 road TRUs, $90m/yr savings claimed), a small prop under US R-404A/R-452A service demand; EPA also put $6.5m into PFAS-destruction research grants (8 Dec). The 2027 allowance notice (6 Oct) stands at <b>60% of baseline</b> (production 229.5m, consumption 181.5m MTEVe); the 7 Dec deadline to petition the D.C. Circuit against it has passed, and the reconsidered Technology Transitions rule (supermarkets to 1,400 GWP until 2032) is still under five petitions with no ruling. Street prices: online cylinder medians on 8 Dec were R-410A $10.80/lb, R-32 $13.35, R-454B $22.01, R-22 $24.73, with ~80% of HARDI distributors at or above target R-410A inventory — no shortage, R-454B still ~2× R-410A. Trade: the anti-dumping order on Chinese R-32 was continued on 11 Aug (margins up to 221%). Macro matters most for BIJ: the <b>Fed raised rates 25 bp to 4.00–4.25% on 9 Dec</b> with dots for another 50 bp in 2027, the dollar is near a 21-month high, and copper closed the week at its December low — re-check USD/IDR on every landed-cost sheet. <a href="https://www.coolingpost.com/world-news/us-shipments-up-18-1-in-october/" target="_blank" rel="noopener">Cooling Post (AHRI October shipments)</a> · <a href="https://www.coolingpost.com/world-news/us-epa-rules-on-tru-leak-exemptions/" target="_blank" rel="noopener">Cooling Post (TRU exemption)</a> · <a href="https://www.federalregister.gov/documents/2026/10/06/2026-20389/phasedown-of-hydrofluorocarbons-notice-of-2027-allowance-allocations-for-production-and-consumption" target="_blank" rel="noopener">Federal Register (2027 allocations)</a> · <a href="https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html" target="_blank" rel="noopener">CNBC (Fed decision)</a>' },
+    { tag: "GLOBAL", html: 'ExCom 99 has just closed; the fund is thinner and the enforcement mood harder. The <b>99th Executive Committee of the Multilateral Fund met in Montreal on 7–11 Dec</b> — the first meeting under the <b>$695 million 2027–29 replenishment</b> agreed at MOP38 (Kigali, 2–7 Nov; $360m new, $335m carried over, against $965m for 2024–26). Its agenda carried the Kigali HFC implementation plans for three countries consuming above baseline without approved plans, the servicing-sector conversion reports, and groundwork for a decision at ExCom 100 on a new funding window; no report of decisions had been published as of 15 Dec. For Indonesia that still means slower funded conversion under HPMP Stage II and a longer, less-supported R-22 legacy tail, with more weight on importer compliance (Permendag 18/2026 realisation reporting) to earn allocation. Also from the month: the <b>WCO\'s Operation Demeter XII</b> (1 Dec) — 114 customs administrations, <b>575 seizures (+40.6%), 102 t of ODS and HFCs</b>, including 2,377 cylinders of R-22 at Walvis Bay; TEAP approved steam-plasma-arc destruction technology (1 Dec); the IIR and IEA signed a three-year MoU on RACHP policy (1 Dec); and the 2026 Antarctic ozone hole was the largest in decades (30 Nov). The four big blocs: the EU steps to 24% of baseline on 1 Jan 2027; China\'s 2027 HFC cap and HCFC quota are final and flat, and its producers have begun lifting prices into the new quota year; India\'s duty wall is recommended but awaiting notification (R-32 lapses 20 Dec); the US cap is 60% of baseline for 2027 with rollbacks only at the edges. Net read for BIJ, unchanged: <b>supply is capped everywhere by law; the variable is who gets allocation</b> — China\'s list and Indonesia\'s 2027 decision both land before year-end. <a href="https://www.multilateralfund.org/meetings/others" target="_blank" rel="noopener">Multilateral Fund (ExCom meetings)</a> · <a href="https://enb.iisd.org/montreal-protocol-meeting-parties-ozone-mop38-summary" target="_blank" rel="noopener">ENB (MOP38 summary)</a> · <a href="https://www.coolingpost.com/world-news/wco-operation-bags-102-tonnes-of-illegal-refrigerant/" target="_blank" rel="noopener">Cooling Post (Demeter XII)</a>' }
+  ],
+  implications: [
+    "<b>Freight: the pre-CNY season is now in the indices (NCFI +3.0%, SCFI +3.0%, Drewry Intra-Asia at a record $1,525) but the Jakarta card is still ≈$930/40GP ($610–820/20GP) — book Q1 this week.</b> The Southeast Asia sub-indices actually eased (SSE Southeast Asia −0.8%, CCFI Southeast −0.3%), so the card is holding for now; Drewry's Shanghai → Jakarta spot was last $2,496 and carriers are pulling tonnage toward Asia–Europe (WCI +1% to $4,358, Rotterdam +6%, mid-December FAK increases, more blank sailings). Chinese New Year is 6 Feb 2027: lock two or three committed January sailings now, all-in with CIC/LSS/EBS named, written cut-offs before 25 Jan, and ship anything needed before Lebaran (20 Mar) by the first week of March.",
+    "<b>Copper: $12,007 cash on 11 Dec, the low of the month after the Fed hike — keep 5-day validity, re-cost anything still on October prices, don't chase bounces.</b> The Fed's 9 Dec move to 4.00–4.25% with 50 bp more pencilled for 2027, a dollar near a 21-month high and LME stocks at 332,850 t cap the metal; the Yangshan premium at $420 and the thinnest speculative long in seven years hold the floor. Analysts are further apart than at any point this year (Citi $13,000 mid-2027; StanChart $12,388 for 2027; JPM $11,750; UBS $15,500 by June; BofA ≈$14,600; Goldman $15,400), so the call stays range-bound $11,500–13,000. Pass the lower cost through in the January price list, check USD/IDR on every landed-cost sheet, and watch the 1 Jan US tariff deadline.",
+    "<b>Refrigerants: Chinese producers lifted offers for the first time since summer — R-32 domestic 68,000 (+3,000), R-134a majors 68,000 domestic and export, R-125 55,000–65,000 — so R-32/R-134a, R-410A and R-404A/R-507A outlooks go from flat to up; buy January needs now.</b> The benchmarks have not caught up (R-134a 65,000 flat, R-22 18,167 flat since 4 Dec, Quzhou 17,000), October exports were +33% y/y and Europe's Q3 survey is still soft (R-410A −5%, R-32 −11%), so this is a producer push into the 2027 quota year rather than a shortage: cover December–January R-32, R-134a, R-125 and blend needs at current export quotes before the component rise reaches blends. R-22 moves from down to flat: hold to 60 days and buy after Indonesia's allocation decision; keep pushing R-407C conversions and reclaimed gas.",
+    "<b>Three allocation events before New Year — Indonesia's 2027 import decision (4th week of Dec), China's firm-level 2027 list (still unpublished at 15 Dec) and India's R-32 duty deadline (20 Dec, five days away).</b> Make sure BIJ's Permendag 18/2026 realisation reports are reconciled now, because the Keputusan Menteri sizes 2027 HFC/HCFC allocation on realised 2026 imports and distribution plans. Get each Chinese supplier's 2027 tonnage in writing the day the MEE list posts, and plan January refrigerant arrivals from 2027 quota (2026 material must clear Chinese customs by 31 Dec). India's DGTR findings recommend five more years of duty on Chinese R-32 but the Finance Ministry's latest ADD notification (1 Dec) covered aluminium only — a lapse on 20 Dec would briefly divert Chinese R-32 to India just as producers lift offers. Ask SRF/GFL for Indonesian R-32/R-410A pricing this month while that question is open."
+  ]
+};
+
+/* SNAPSHOT-START — last live readings, baked in so the claude.ai artifact copy still shows prices (feeds can't run there). Regenerated by the Monday task; keep the markers. */
+const SNAPSHOT = {"asof":"2026-12-15","cuLb":5.3029,"idr":18434.148331,"cny":6.701737,"fxStamp":"Tue, 15 Dec 2026 00:02","shfe":{"last":88860.0,"prevClose":91020.0,"tradeDate":"2026-12-15"},"shfeDaily":[{"d":"2025-09-30","c":"83110.000"},{"d":"2025-10-09","c":"86750.000"},{"d":"2025-10-10","c":"85910.000"},{"d":"2025-10-13","c":"85120.000"},{"d":"2025-10-14","c":"84410.000"},{"d":"2025-10-15","c":"85850.000"},{"d":"2025-10-16","c":"85070.000"},{"d":"2025-10-17","c":"84390.000"},{"d":"2025-10-20","c":"85380.000"},{"d":"2025-10-21","c":"85400.000"},{"d":"2025-10-22","c":"85420.000"},{"d":"2025-10-23","c":"86070.000"},{"d":"2025-10-24","c":"87720.000"},{"d":"2025-10-27","c":"88370.000"},{"d":"2025-10-28","c":"86980.000"},{"d":"2025-10-29","c":"88710.000"},{"d":"2025-10-30","c":"87960.000"},{"d":"2025-10-31","c":"87010.000"},{"d":"2025-11-03","c":"87300.000"},{"d":"2025-11-04","c":"85740.000"},{"d":"2025-11-05","c":"85670.000"},{"d":"2025-11-06","c":"86320.000"},{"d":"2025-11-07","c":"85940.000"},{"d":"2025-11-10","c":"86480.000"},{"d":"2025-11-11","c":"86630.000"},{"d":"2025-11-12","c":"86840.000"},{"d":"2025-11-13","c":"87550.000"},{"d":"2025-11-14","c":"86900.000"},{"d":"2025-11-17","c":"86450.000"},{"d":"2025-11-18","c":"85650.000"},{"d":"2025-11-19","c":"86110.000"},{"d":"2025-11-20","c":"86130.000"},{"d":"2025-11-21","c":"85660.000"},{"d":"2025-11-24","c":"86080.000"},{"d":"2025-11-25","c":"86600.000"},{"d":"2025-11-26","c":"86590.000"},{"d":"2025-11-27","c":"86990.000"},{"d":"2025-11-28","c":"87430.000"},{"d":"2025-12-01","c":"89280.000"},{"d":"2025-12-02","c":"88920.000"},{"d":"2025-12-03","c":"89210.000"},{"d":"2025-12-04","c":"90980.000"},{"d":"2025-12-05","c":"92780.000"},{"d":"2025-12-08","c":"92970.000"},{"d":"2025-12-09","c":"91090.000"},{"d":"2025-12-10","c":"91850.000"},{"d":"2025-12-11","c":"92310.000"},{"d":"2025-12-12","c":"94170.000"},{"d":"2025-12-15","c":"92490.000"},{"d":"2025-12-16","c":"91920.000"},{"d":"2025-12-17","c":"92820.000"},{"d":"2025-12-18","c":"92600.000"},{"d":"2025-12-19","c":"93180.000"},{"d":"2025-12-22","c":"94320.000"},{"d":"2025-12-23","c":"93930.000"},{"d":"2025-12-24","c":"96100.000"},{"d":"2025-12-25","c":"96210.000"},{"d":"2025-12-26","c":"98720.000"},{"d":"2025-12-29","c":"98860.000"},{"d":"2025-12-30","c":"98090.000"},{"d":"2025-12-31","c":"98240.000"},{"d":"2026-01-05","c":"101350.000"},{"d":"2026-01-06","c":"105320.000"},{"d":"2026-01-07","c":"103410.000"},{"d":"2026-01-08","c":"101220.000"},{"d":"2026-01-09","c":"101580.000"},{"d":"2026-01-12","c":"103980.000"},{"d":"2026-01-13","c":"102480.000"},{"d":"2026-01-14","c":"104120.000"},{"d":"2026-01-15","c":"102810.000"},{"d":"2026-01-16","c":"100770.000"},{"d":"2026-01-19","c":"101180.000"},{"d":"2026-01-20","c":"101230.000"},{"d":"2026-01-21","c":"101280.000"},{"d":"2026-01-22","c":"100700.000"},{"d":"2026-01-23","c":"101340.000"},{"d":"2026-01-26","c":"101880.000"},{"d":"2026-01-27","c":"102600.000"},{"d":"2026-01-28","c":"103060.000"},{"d":"2026-01-29","c":"109110.000"},{"d":"2026-01-30","c":"103680.000"},{"d":"2026-02-02","c":"98580.000"},{"d":"2026-02-03","c":"104500.000"},{"d":"2026-02-04","c":"105160.000"},{"d":"2026-02-05","c":"100980.000"},{"d":"2026-02-06","c":"100100.000"},{"d":"2026-02-09","c":"101840.000"},{"d":"2026-02-10","c":"101560.000"},{"d":"2026-02-11","c":"102180.000"},{"d":"2026-02-12","c":"102330.000"},{"d":"2026-02-13","c":"100630.000"},{"d":"2026-02-24","c":"101810.000"},{"d":"2026-02-25","c":"102890.000"},{"d":"2026-02-26","c":"102670.000"},{"d":"2026-02-27","c":"103920.000"},{"d":"2026-03-02","c":"103850.000"},{"d":"2026-03-03","c":"102100.000"},{"d":"2026-03-04","c":"101660.000"},{"d":"2026-03-05","c":"101080.000"},{"d":"2026-03-06","c":"101050.000"},{"d":"2026-03-09","c":"100190.000"},{"d":"2026-03-10","c":"101520.000"},{"d":"2026-03-11","c":"101150.000"},{"d":"2026-03-12","c":"101010.000"},{"d":"2026-03-13","c":"100310.000"},{"d":"2026-03-16","c":"99720.000"},{"d":"2026-03-17","c":"99340.000"},{"d":"2026-03-18","c":"98610.000"},{"d":"2026-03-19","c":"94420.000"},{"d":"2026-03-20","c":"94740.000"},{"d":"2026-03-23","c":"92100.000"},{"d":"2026-03-24","c":"94030.000"},{"d":"2026-03-25","c":"95590.000"},{"d":"2026-03-26","c":"95350.000"},{"d":"2026-03-27","c":"95930.000"},{"d":"2026-03-30","c":"95760.000"},{"d":"2026-03-31","c":"95340.000"},{"d":"2026-04-01","c":"97030.000"},{"d":"2026-04-02","c":"95880.000"},{"d":"2026-04-03","c":"96250.000"},{"d":"2026-04-07","c":"96560.000"},{"d":"2026-04-08","c":"98220.000"},{"d":"2026-04-09","c":"97810.000"},{"d":"2026-04-10","c":"98440.000"},{"d":"2026-04-13","c":"99610.000"},{"d":"2026-04-14","c":"101190.000"},{"d":"2026-04-15","c":"102090.000"},{"d":"2026-04-16","c":"102720.000"},{"d":"2026-04-17","c":"102330.000"},{"d":"2026-04-20","c":"102620.000"},{"d":"2026-04-21","c":"102140.000"},{"d":"2026-04-22","c":"102640.000"},{"d":"2026-04-23","c":"102780.000"},{"d":"2026-04-24","c":"102460.000"},{"d":"2026-04-27","c":"102800.000"},{"d":"2026-04-28","c":"102260.000"},{"d":"2026-04-29","c":"101630.000"},{"d":"2026-04-30","c":"101030.000"},{"d":"2026-05-06","c":"102660.000"},{"d":"2026-05-07","c":"103000.000"},{"d":"2026-05-08","c":"104550.000"},{"d":"2026-05-11","c":"104620.000"},{"d":"2026-05-12","c":"106510.000"},{"d":"2026-05-13","c":"108510.000"},{"d":"2026-05-14","c":"106750.000"},{"d":"2026-05-15","c":"104710.000"},{"d":"2026-05-18","c":"104330.000"},{"d":"2026-05-19","c":"104530.000"},{"d":"2026-05-20","c":"103980.000"},{"d":"2026-05-21","c":"104040.000"},{"d":"2026-05-22","c":"104870.000"},{"d":"2026-05-25","c":"105650.000"},{"d":"2026-05-26","c":"104960.000"},{"d":"2026-05-27","c":"104680.000"},{"d":"2026-05-28","c":"104150.000"},{"d":"2026-05-29","c":"105000.000"},{"d":"2026-06-01","c":"104680.000"},{"d":"2026-06-02","c":"106620.000"},{"d":"2026-06-03","c":"106380.000"},{"d":"2026-06-04","c":"105150.000"},{"d":"2026-06-05","c":"105150.000"},{"d":"2026-06-08","c":"104120.000"},{"d":"2026-06-09","c":"104650.000"},{"d":"2026-06-10","c":"104110.000"},{"d":"2026-06-11","c":"103160.000"},{"d":"2026-06-12","c":"104660.000"},{"d":"2026-06-15","c":"105590.000"},{"d":"2026-06-16","c":"104610.000"},{"d":"2026-06-17","c":"105470.000"},{"d":"2026-06-18","c":"104860.000"},{"d":"2026-06-22","c":"105000.000"},{"d":"2026-06-23","c":"103580.000"},{"d":"2026-06-24","c":"103550.000"},{"d":"2026-06-25","c":"101220.000"},{"d":"2026-06-26","c":"101560.000"},{"d":"2026-06-29","c":"103160.000"},{"d":"2026-06-30","c":"103290.000"},{"d":"2026-07-01","c":"101920.000"},{"d":"2026-07-02","c":"101950.000"},{"d":"2026-07-03","c":"102980.000"},{"d":"2026-07-06","c":"102960.000"},{"d":"2026-07-07","c":"102970.000"},{"d":"2026-07-08","c":"102850.000"},{"d":"2026-07-09","c":"103160.000"},{"d":"2026-07-10","c":"103710.000"},{"d":"2026-07-13","c":"103060.000"},{"d":"2026-07-14","c":"104340.000"},{"d":"2026-07-15","c":"104140.000"},{"d":"2026-07-16","c":"104350.000"},{"d":"2026-07-17","c":"103370.000"},{"d":"2026-07-20","c":"103790.000"},{"d":"2026-07-21","c":"105460.000"},{"d":"2026-07-22","c":"105820.000"},{"d":"2026-07-23","c":"105890.000"},{"d":"2026-07-24","c":"104750.000"},{"d":"2026-07-27","c":"105050.000"},{"d":"2026-07-28","c":"104810.000"},{"d":"2026-07-29","c":"104890.000"},{"d":"2026-07-30","c":"104690.000"},{"d":"2026-07-31","c":"105460.000"},{"d":"2026-08-03","c":"106120.000"},{"d":"2026-08-04","c":"106650.000"},{"d":"2026-08-05","c":"107340.000"},{"d":"2026-08-06","c":"107330.000"},{"d":"2026-08-07","c":"108400.000"},{"d":"2026-08-10","c":"107850.000"},{"d":"2026-08-11","c":"107950.000"},{"d":"2026-08-12","c":"108390.000"},{"d":"2026-08-13","c":"107410.000"},{"d":"2026-08-14","c":"107690.000"},{"d":"2026-08-17","c":"109540.000"},{"d":"2026-08-18","c":"107930.000"},{"d":"2026-08-19","c":"106850.000"},{"d":"2026-08-20","c":"107200.000"},{"d":"2026-08-21","c":"107520.000"},{"d":"2026-08-24","c":"107910.000"},{"d":"2026-08-25","c":"107980.000"},{"d":"2026-08-26","c":"108750.000"},{"d":"2026-08-27","c":"108300.000"},{"d":"2026-08-28","c":"108900.000"},{"d":"2026-08-31","c":"109100.000"},{"d":"2026-09-01","c":"109220.000"},{"d":"2026-09-02","c":"108040.000"},{"d":"2026-09-03","c":"108410.000"},{"d":"2026-09-04","c":"108780.000"},{"d":"2026-09-07","c":"109410.000"},{"d":"2026-09-08","c":"110620.000"},{"d":"2026-09-09","c":"111080.000"},{"d":"2026-09-10","c":"112200.000"},{"d":"2026-09-11","c":"108990.000"},{"d":"2026-09-14","c":"107840.000"},{"d":"2026-09-15","c":"107030.000"},{"d":"2026-09-16","c":"107740.000"},{"d":"2026-09-17","c":"108500.000"},{"d":"2026-09-18","c":"109620.000"},{"d":"2026-09-21","c":"110180.000"},{"d":"2026-09-22","c":"111320.000"},{"d":"2026-09-23","c":"110330.000"},{"d":"2026-09-24","c":"110130.000"},{"d":"2026-09-28","c":"109440.000"},{"d":"2026-09-29","c":"109570.000"},{"d":"2026-09-30","c":"109680.000"},{"d":"2026-10-08","c":"110260.000"},{"d":"2026-10-09","c":"110110.000"},{"d":"2026-10-12","c":"110630.000"},{"d":"2026-10-13","c":"110990.000"},{"d":"2026-10-14","c":"111080.000"},{"d":"2026-10-15","c":"108940.000"},{"d":"2026-10-16","c":"109860.000"},{"d":"2026-10-19","c":"109770.000"},{"d":"2026-10-20","c":"109550.000"},{"d":"2026-10-21","c":"108780.000"},{"d":"2026-10-22","c":"107590.000"},{"d":"2026-10-23","c":"107900.000"},{"d":"2026-10-26","c":"108110.000"},{"d":"2026-10-27","c":"108390.000"},{"d":"2026-10-28","c":"109200.000"},{"d":"2026-10-29","c":"108660.000"},{"d":"2026-10-30","c":"108050.000"},{"d":"2026-11-02","c":"107810.000"},{"d":"2026-11-03","c":"106090.000"},{"d":"2026-11-04","c":"106170.000"},{"d":"2026-11-05","c":"106410.000"},{"d":"2026-11-06","c":"104260.000"},{"d":"2026-11-09","c":"105500.000"},{"d":"2026-11-10","c":"105460.000"},{"d":"2026-11-11","c":"105820.000"},{"d":"2026-11-12","c":"104950.000"},{"d":"2026-11-13","c":"105150.000"},{"d":"2026-11-16","c":"104090.000"},{"d":"2026-11-17","c":"103510.000"},{"d":"2026-11-18","c":"97920.000"},{"d":"2026-11-19","c":"94720.000"},{"d":"2026-11-20","c":"92400.000"},{"d":"2026-11-23","c":"92350.000"},{"d":"2026-11-24","c":"92410.000"},{"d":"2026-11-25","c":"87950.000"},{"d":"2026-11-26","c":"89300.000"},{"d":"2026-11-27","c":"93660.000"},{"d":"2026-11-30","c":"92620.000"},{"d":"2026-12-01","c":"92590.000"},{"d":"2026-12-02","c":"93470.000"},{"d":"2026-12-03","c":"94690.000"},{"d":"2026-12-04","c":"91540.000"},{"d":"2026-12-07","c":"93580.000"},{"d":"2026-12-08","c":"94220.000"},{"d":"2026-12-09","c":"93750.000"},{"d":"2026-12-10","c":"93950.000"},{"d":"2026-12-11","c":"92180.000"},{"d":"2026-12-14","c":"91020.000"}]};
+/* SNAPSHOT-END */
+
+/* ================= rendering ================= */
+const $ = id => document.getElementById(id);
+const fmt = (n, d=0) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const LB_PER_TONNE = 2204.62;
+const CN_VAT = 1.13; // SHFE quotes include 13% China VAT
+
+function deltaHTML(pct, suffix) {
+  if (pct == null || !isFinite(pct)) return "";
+  const a = Math.abs(pct) < 0.005 ? 0 : pct;
+  if (a === 0) return '<span class="flat">— unchanged ' + (suffix || "") + "</span>";
+  const cls = a > 0 ? "up" : "down";
+  const arrow = a > 0 ? "▲" : "▼";
+  return '<span class="' + cls + '">' + arrow + " " + Math.abs(a).toFixed(Math.abs(a) < 1 ? 2 : 1) + "% " + (suffix || "") + "</span>";
+}
+
+function sparkline(svgId, series) {
+  const svg = $(svgId);
+  if (!svg || series.length < 2) { if (svg) svg.style.display = "none"; return; }
+  svg.style.display = "block";
+  const w = 200, h = 42, pad = 4;
+  const vals = series.map(p => p.v);
+  const min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || 1;
+  // time-scaled x when dates are present, so a year-old point isn't drawn next to last week's
+  const timed = series.every(p => p.d);
+  const ts = timed ? series.map(p => new Date(p.d).getTime()) : null;
+  const t0 = timed ? Math.min(...ts) : 0, tSpan = timed ? (Math.max(...ts) - t0 || 1) : 1;
+  const x = i => pad + (timed ? (ts[i] - t0) / tSpan : i / (series.length - 1)) * (w - 2 * pad);
+  const y = v => h - pad - (v - min) * (h - 2 * pad) / span;
+  const pts = series.map((p, i) => x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join(" ");
+  const lastX = x(series.length - 1), lastY = y(vals[vals.length - 1]);
+  svg.innerHTML =
+    '<polygon points="' + pad + ',' + (h - pad) + ' ' + pts + ' ' + lastX.toFixed(1) + ',' + (h - pad) + '" fill="var(--spark-wash)"/>' +
+    '<polyline points="' + pts + '" fill="none" stroke="var(--spark)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle cx="' + lastX + '" cy="' + lastY + '" r="4" fill="var(--spark)" stroke="var(--surface-2)" stroke-width="2"/>';
+}
+
+/* ---- 12-month trend charts (line + hover tooltip) ---- */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const mShort = d => { const t = new Date(d); return MONTHS[t.getMonth()] + " '" + String(t.getFullYear()).slice(2); };
+
+function niceTicks(min, max, n) {
+  const raw = (max - min) / (n + 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+  const out = [];
+  for (let v = Math.ceil(min / step) * step; v < max; v += step) out.push(v);
+  return out;
+}
+
+function trendChart(svgId, ttId, series, valFmt) {
+  const svg = $(svgId), tt = $(ttId);
+  if (!svg || !series || series.length < 2) { if (svg) svg.style.display = "none"; return; }
+  svg.style.display = "block";
+  const W = svg.clientWidth || 300, H = 170;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const padL = 8, padR = 12, padT = 12, padB = 22;
+  const ts = series.map(p => new Date(p.d).getTime());
+  const t0 = Math.min(...ts), tSpan = (Math.max(...ts) - t0) || 1;
+  const vals = series.map(p => p.v);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const vspan = (hi - lo) || 1; lo -= vspan * 0.08; hi += vspan * 0.10;
+  const x = i => padL + (ts[i] - t0) / tSpan * (W - padL - padR);
+  const y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+
+  let base = "", tickLabels = "";
+  for (const tv of niceTicks(lo, hi, 3)) {
+    base += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(tv) + '" y2="' + y(tv) + '" stroke="var(--grid)" stroke-width="1"/>';
+    tickLabels += '<text x="' + padL + '" y="' + (y(tv) - 3) + '" font-size="10" fill="var(--text-muted)" stroke="var(--surface-2)" stroke-width="3" paint-order="stroke">' + valFmt(tv, true) + "</text>";
+  }
+  const li = series.length - 1;
+  // greedy x-labels left→right with a minimum gap; last point always labeled
+  const MINGAP = 52, lastX = x(li);
+  let prevX = -1e9;
+  for (let i = 0; i <= li; i++) {
+    const xi = x(i), isLast = i === li;
+    if (!isLast && (xi - prevX < MINGAP || lastX - xi < MINGAP)) continue;
+    base += '<text x="' + xi + '" y="' + (H - 6) + '" font-size="10" fill="var(--text-muted)" text-anchor="' +
+            (i === 0 ? "start" : isLast ? "end" : "middle") + '">' + mShort(series[i].d) + "</text>";
+    prevX = xi;
+  }
+  const pts = series.map((p, i) => x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join(" ");
+  base += '<polygon points="' + x(0).toFixed(1) + ',' + (H - padB) + ' ' + pts + ' ' + x(li).toFixed(1) + ',' + (H - padB) + '" fill="var(--spark-wash)"/>' +
+          '<polyline points="' + pts + '" fill="none" stroke="var(--spark)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+          '<circle cx="' + x(li) + '" cy="' + y(vals[li]) + '" r="4" fill="var(--spark)" stroke="var(--surface-2)" stroke-width="2"/>' +
+          '<text x="' + (x(li) - 8) + '" y="' + (y(vals[li]) - 9) + '" font-size="11" font-weight="600" fill="var(--text-secondary)" stroke="var(--surface-2)" stroke-width="3" paint-order="stroke" text-anchor="end">' + valFmt(vals[li]) + "</text>";
+  base += tickLabels;
+  svg.innerHTML = base;
+
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width);
+    let bi = 0, bd = Infinity;
+    series.forEach((p, i) => { const d = Math.abs(x(i) - mx); if (d < bd) { bd = d; bi = i; } });
+    const hx = x(bi), hy = y(vals[bi]);
+    svg.innerHTML = base +
+      '<line x1="' + hx + '" x2="' + hx + '" y1="' + padT + '" y2="' + (H - padB) + '" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>' +
+      '<circle cx="' + hx + '" cy="' + hy + '" r="5" fill="var(--spark)" stroke="var(--surface-2)" stroke-width="2"/>';
+    tt.textContent = mShort(series[bi].d) + " · " + valFmt(vals[bi]);
+    tt.style.display = "block";
+    const cr = svg.parentElement.getBoundingClientRect(); // SVG has no offsetTop
+    const sx = r.left - cr.left, sy = r.top - cr.top;
+    tt.style.left = Math.min(sx + hx * (r.width / W) + 14, svg.parentElement.clientWidth - 120) + "px";
+    tt.style.top = (sy + hy * (r.height / H) - 34) + "px";
+  };
+  svg.onmouseleave = () => { tt.style.display = "none"; svg.innerHTML = base; };
+}
+
+/* ---- weekly (embedded) sections ---- */
+function renderWeekly() {
+  const W = WEEKLY_DATA;
+  $("weekly-stamp").textContent = "last researched " + W.updated;
+
+  const staleDays = Math.floor((Date.now() - new Date(W.updated + "T00:00:00")) / 86400000);
+  $("stale-alert").style.display = staleDays > 8 ? "flex" : "none";
+  if (staleDays > 8) {
+    $("stale-text").innerHTML = "The weekly intel (freight, refrigerants, regulation, outlook) was last researched <b>" + staleDays +
+      " days ago</b> — the Monday auto-update probably hasn't run (it needs the app open). Live prices above are still current; ask Claude to “refresh the market dashboard” or run the <em>bij-weekly-market-watch</em> task to catch up.";
+  }
+
+  $("lme-cu").innerHTML = "$" + fmt(W.lme.copper.usd_t) + " <small>/t Cu</small>";
+  $("lme-al").textContent = "Aluminium $" + fmt(W.lme.aluminium.usd_t) + "/t (" + W.lme.aluminium.asof + ")";
+  $("lme-foot").textContent = "LME cash, as of " + W.lme.copper.asof + " — the world benchmark (ex-VAT).";
+
+  const F = W.freight;
+  $("freight-when").textContent = "NCFI of " + F.ncfi.asof + " · Drewry WCI of " + F.wci.asof + " · " + F.scfiNote;
+
+  const J = F.jakarta;
+  $("jkt-val").innerHTML = J.fcl40 + " <small>/40ft</small>";
+  $("jkt-delta").innerHTML = deltaHTML(J.deltaPct, J.deltaLabel);
+  $("jkt-sub").textContent = "20ft: " + J.fcl20 + " · " + J.transit;
+  $("jkt-foot").textContent = J.note + " (" + J.asof + ")";
+
+  const ncfiWow = (F.ncfi.value / F.ncfi.prev - 1) * 100;
+  $("ncfi-val").innerHTML = fmt(F.ncfi.value, 1) + " <small>pts</small>";
+  $("ncfi-delta").innerHTML = deltaHTML(ncfiWow, "w/w");
+  $("ncfi-foot").textContent = "Ningbo Shipping Exchange, week ending " + F.ncfi.asof + " (prior " + fmt(F.ncfi.prev, 1) + ").";
+
+  $("wci-val").innerHTML = "$" + fmt(F.wci.value) + " <small>/40ft</small>";
+  $("wci-delta").innerHTML = deltaHTML(F.wci.wow, "w/w") + " &nbsp; " + deltaHTML(F.wci.yoy, "y/y");
+  $("wci-foot").textContent = "Global composite — no Jakarta lane; shows where world capacity is being pulled.";
+  sparkline("wci-spark", F.wci.history);
+
+  $("lane-rows").innerHTML = F.lanes.map(l =>
+    '<tr class="' + (l.mine ? "mine" : "") + '"><td>' + l.name + (l.mine ? '<span class="tag-mine">YOUR LANE</span>' : "") +
+    '</td><td class="num">$' + fmt(l.usd) + (l.usdHi ? "–" + fmt(l.usdHi) : "") +
+    '</td><td class="num">' + deltaHTML(l.wow, l.note || "w/w") + "</td></tr>").join("");
+
+  if (F.alert) { $("freight-alert").style.display = "flex"; $("freight-alert-text").innerHTML = F.alert; }
+  else $("freight-alert").style.display = "none";
+
+  const T = W.trends;
+  $("tcu-why").innerHTML = T.copper.why;
+  $("tfr-unit").textContent = T.freight.unit;
+  $("tfr-why").innerHTML = T.freight.why;
+  $("tfr-src").textContent = T.freight.src;
+  trendChart("tfr", "tfr-tt", T.freight.series, (v, axis) => "$" + fmt(v));
+  $("tgas-unit").textContent = T.refrigerant.unit;
+  $("tgas-why").innerHTML = T.refrigerant.why;
+  $("tgas-src").textContent = T.refrigerant.src;
+  trendChart("tgas", "tgas-tt", T.refrigerant.series, (v, axis) => "$" + fmt(v, axis ? 0 : 1) + (axis ? "" : "/lb"));
+
+  $("gas-when").textContent = "researched " + W.updated;
+  $("gas-grid").innerHTML = W.refrigerants.map(g => {
+    const cls = g.dir === "up" ? "up" : g.dir === "down" ? "down" : "flat";
+    const arrow = g.dir === "up" ? "▲" : g.dir === "down" ? "▼" : "—";
+    return '<div class="gas"><div class="top"><span class="name">' + g.gas + '</span><span class="gwp">GWP ' + fmt(g.gwp) + '</span></div>' +
+      '<div class="trend ' + cls + '">' + arrow + " " + g.trend + '</div><div class="note">' + g.note + "</div></div>";
+  }).join("");
+
+  const O = W.outlook;
+  $("out-when").textContent = O.horizon + " · based on this week's news & analyst calls";
+  $("out-list").innerHTML = O.items.map(o => {
+    const arrow = o.dir === "up2" ? "▲▲" : o.dir === "up" ? "▲" : o.dir === "down2" ? "▼▼" : o.dir === "down" ? "▼" : "—";
+    const cls = o.dir.startsWith("up") ? "up" : o.dir.startsWith("down") ? "down" : "flat";
+    return '<div class="out"><div class="top"><span class="oname">' + o.name + '</span>' +
+      '<span class="ocall ' + cls + '">' + arrow + " " + o.call + '</span>' +
+      '<span class="orange">' + o.range + '</span>' +
+      '<span class="oconf">confidence: ' + o.conf + '</span></div>' +
+      '<div class="owhy">' + o.why + "</div></div>";
+  }).join("");
+  $("out-disclaimer").textContent = O.disclaimer;
+
+  $("reg-list").innerHTML = W.regulatory.map(r =>
+    '<div class="reg"><span class="tag">' + r.tag + '</span><span class="body">' + r.html + "</span></div>").join("");
+
+  $("imp-list").innerHTML = W.implications.map(t =>
+    '<div class="imp"><span class="dot">●</span><span>' + t + "</span></div>").join("");
+}
+
+
+/* ---- ADS STEERING — merges the price feeds above with the Google Ads seasonality pulled on 10 Dec 2026.
+   Manual signal fields (r22, hfc, ads) are refreshed at the weekly Ads check; copper is computed live
+   from the SHFE daily series (falls back to SNAPSHOT). Rules follow William's playbook: budget follows
+   marginal return, never "fairness"; compressor stays at parity until a big buyer closes. ---- */
+const ADS_STEER = {
+  updated: "2026-12-15",
+  r22: { dir: "down", pct: -10, note: "China R-22 benchmark CNY 18,167 on 9 Dec, −10% vs 1 Nov; October exports +46% y/y — cheaper landed R-22 is on the water." },
+  hfc: { dir: "flat", note: "R-32 / R-410A / R-134a flat in China, softening in Europe; Indonesia's 2027 HFC import allocation is due the 4th week of Dec, China's firm-level 2027 list mid/late Dec — buyers tend to stock up ahead of quota news." },
+  fx:  { weakIdr: 18200, note: "Parts are imported in USD/CNY: a rupiah weaker than ~18,200 means landed cost is rising — add 'harga lama' urgency copy and shorten quote validity." },
+  ads: { asof: "8–14 Dec 2026 (One-count)", tcpa: 9000, copperTcpa: 9500,
+    lines: { freon: { conv: 29, cpa: 8772, cr: 28.4 }, copper: { conv: 11, cpa: 9433, cr: 29.0 },
+             mesincuci: { conv: 19, cpa: 8359, cr: 26.0 }, kapasitor: { conv: 5, cpa: 8706, cr: 41.7 }, kompresor: { conv: 0, cpa: null, cr: 0 } } },
+  // conversions/day by month, 2026, LeadGen (Jan ran on a smaller budget; Sep was paused 9–30 Sep → n/a)
+  season: { perDay: { Jan: 6.7, Feb: 12.7, Mar: 9.8, Apr: 11.2, May: 10.4, Jun: 13.5, Jul: 12.8, Aug: 11.5, Sep: null, Oct: 13.2, Nov: 12.0, Dec: 10.9 },
+            skip: ["Sep"], partial: ["Dec"] },
+  cityNotes: {
+    Jan: "Trade-hub restock: West Jakarta (Glodok) 14% of conversions, North Jakarta converts at 52%. Volume still low after the holidays — hold bids, no raises.",
+    Feb: "Best month for Jakarta traders before Ramadan (West Jakarta 13%). In 2027 Ramadan starts ~8 Feb, so pull the Jakarta push into late January.",
+    Mar: "Ramadan/Lebaran dip: West Jakarta falls to 5% and South Jakarta to 3% of conversions; Bekasi/Bekasi Regency hold 5–7%. Shift copy and keyword weight to industrial buyers (cikarang, kawasan industri, pabrik).",
+    Apr: "Industrial-belt peak: Bekasi Regency 9%, Bekasi 7%, Tangerang Regency its best quarter; South Jakarta nearly dead (0.3%). Procurement keywords earn their keep here.",
+    May: "Still industrial: Bekasi Regency / Bekasi 6–7% each, South Jakarta 2%. Surabaya steady 7%.",
+    Jun: "Jakarta comes back and the year peaks (13.5 conv/day): West Jakarta 13%, South Jakarta 7%. Surabaya weakest (2%).",
+    Jul: "North Jakarta's peak (28.7 conv, 35% CR); West Jakarta 11%. Copper CPA creeps up — hold the NS override, don't raise it.",
+    Aug: "West Jakarta 11%, Bekasi Regency 5%; conversion rate lifts to 27%. Good month to add keywords before the Q4 run.",
+    Sep: "Historically the paused/learning month in this account — if it runs normally, expect ~Oct-level volume.",
+    Oct: "Second peak (13.2 conv/day, 32% CR): West Jakarta 17% and its cheapest month (Rp6.8K/conv, 40% CR) — the copper month.",
+    Nov: "West Jakarta 17%, South Jakarta 10% — Jakarta trade hubs at their highest share of the year; CPA is the year's worst (Rp10.5K) so trim waste, don't buy volume.",
+    Dec: "Slow trade hub (West Jakarta 9%, CR 19% in early Dec); Surabaya and Bekasi steady. Use the quiet weeks for landing-page and structure work; Ramadan 2027 ≈ 8 Feb–9 Mar, CNY 6 Feb."
+  }
+};
+function steerMonthKey(d) { return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]; }
+function steerCopperSignal() {
+  const rows = (typeof shfeDaily !== "undefined" && shfeDaily && shfeDaily.length) ? shfeDaily : (SNAPSHOT.shfeDaily || []);
+  if (!rows.length) return null;
+  const c = rows.map(r => parseFloat(r.c)).filter(v => v > 0);
+  const last = (typeof window !== "undefined" && window.__bijShfeLast) ? window.__bijShfeLast : c[c.length - 1];
+  const back = n => c[Math.max(0, c.length - 1 - n)];
+  return { last, m1: (last / back(22) - 1) * 100, m3: (last / back(65) - 1) * 100 };
+}
+function renderSteer() {
+  const S = ADS_STEER, A = S.ads.lines, now = new Date(), mk = steerMonthKey(now);
+  $("steer-when").textContent = "signals of " + S.updated + " · Ads data " + S.ads.asof;
+  const perDay = S.season.perDay, keys = Object.keys(perDay);
+  const valid = keys.filter(k => perDay[k] != null && !S.season.skip.includes(k) && k !== "Jan");
+  const avg = valid.reduce((a, k) => a + perDay[k], 0) / valid.length;
+  const idx = k => perDay[k] == null ? null : Math.round(perDay[k] / avg * 100);
+  const mIdx = idx(mk);
+  const seasonTag = mIdx == null ? "" : mIdx >= 108 ? " It is a high-demand month (index " + mIdx + "): volume is there to buy." :
+                    mIdx <= 88 ? " It is a low-demand month (index " + mIdx + "): keep budget flat, no bid raises." : " Demand is near average (index " + mIdx + ").";
+  const cu = steerCopperSignal();
+  const lines = [];
+  // Copper → NS Pipa Tembaga
+  if (cu) {
+    const m1 = cu.m1.toFixed(1), m3 = cu.m3.toFixed(1);
+    let call = "hold", act = "Hold NS Pipa Tembaga at its Rp" + fmt(S.ads.copperTcpa) + " target.";
+    if (cu.m1 <= -8) { call = "push"; act = "PUSH copper: buyers restock when the price drops — lead with 'harga tembaga turun / harga baru' copy, keep the NS target at Rp" + fmt(S.ads.copperTcpa) + ", and if Search lost IS (budget) rises above 0% add Rp25K/day to the campaign. Re-cost the quotes first so the margin is real."; }
+    else if (cu.m1 >= 8) { call = "defend"; act = "DEFEND copper: price is running up — switch to 'harga lama, stok terbatas' urgency copy, shorten quote validity to 5 days, do NOT raise the NS target (margin is thin on a rising book)."; }
+    lines.push({ name: "Pipa tembaga (NS)", call, sig: "SHFE copper CNY " + fmt(Math.round(cu.last)) + "/t: " + (cu.m1 >= 0 ? "+" : "") + m1 + "% in a month, " + (cu.m3 >= 0 ? "+" : "") + m3 + "% in three. Ads last 7 days: " + A.copper.conv + " conv @ Rp" + fmt(A.copper.cpa) + ", " + A.copper.cr + "% CR — the cheapest group in the account.", act: act + seasonTag });
+  }
+  // Refrigerants → Freon group + Freon R22 Harga group
+  {
+    let call = S.r22.dir === "down" ? "push" : S.r22.dir === "up" ? "defend" : "hold";
+    const over = A.freon.cpa > S.ads.tcpa * 1.15;
+    let act = S.r22.dir === "down"
+      ? "PUSH R-22 on price: the new 'Freon R22 Harga' ad group (added 10 Dec) carries the price copy — let it run 2 weeks, then check its Quality Score vs the old broad keyword (1/10). Keep R-32/R-410A on 'stok ready' copy while China is flat."
+      : S.r22.dir === "up" ? "DEFEND freon: 'harga lama' urgency copy, quote validity 3–5 days, no bid raises." : "Hold freon messaging as is.";
+    if (over) act += " Freon CPA (Rp" + fmt(A.freon.cpa) + ") is " + Math.round((A.freon.cpa / S.ads.tcpa - 1) * 100) + "% over the Rp" + fmt(S.ads.tcpa) + " target — trim informational terms before adding spend.";
+    if (["Dec","Jan","Feb"].includes(mk)) act += " Quota season: add a 'stok 2027 sebelum kuota' line for R-32/R-410A once the Indonesian allocation is published.";
+    lines.push({ name: "Freon (R-22 / R-32 / R-410A)", call, sig: S.r22.note + " " + S.hfc.note + " Ads last 7 days: " + A.freon.conv + " conv @ Rp" + fmt(A.freon.cpa) + ", " + A.freon.cr + "% CR.", act });
+  }
+  // Washing-machine parts — no commodity driver, CPA rule only
+  {
+    const over = A.mesincuci.cpa > S.ads.tcpa * 1.2;
+    lines.push({ name: "Spare part mesin cuci", call: over ? "defend" : "hold",
+      sig: "No commodity driver (local, brand-specific demand). Ads last 7 days: " + A.mesincuci.conv + " conv @ Rp" + fmt(A.mesincuci.cpa) + ", " + A.mesincuci.cr + "% CR.",
+      act: over ? "CPA is more than 20% over target — pause the worst-converting search terms before touching bids." : "Hold at the campaign default; the group pays for itself. Rainy season (Dec–Feb) usually lifts washing-machine repairs — keep it funded." });
+  }
+  // Capacitor / compressor — search-volume bound
+  lines.push({ name: "Kapasitor NC / Kompresor Fuji Kobe", call: "hold",
+    sig: "Search-volume limited (Fuji Kobe: 15.5 conv on 64 clicks in 2026; NC: 42 conv). Last 7 days: kapasitor " + A.kapasitor.conv + " conv @ Rp" + fmt(A.kapasitor.cpa) + ", kompresor " + A.kompresor.conv + ".",
+    act: "Keep both at the campaign default. More budget cannot create searches here; widen only if a multi-unit compressor buyer actually closes in the Lead-to-Customer Tracker (William's rule, 5 Oct)." });
+  // FX overlay
+  const idr = (typeof window !== "undefined" && window.__bijIdr) ? window.__bijIdr : SNAPSHOT.idr;
+  const fxLine = idr ? ("USD/IDR " + fmt(Math.round(idr)) + (idr > S.fx.weakIdr ? " — weaker than " + fmt(S.fx.weakIdr) + ": " + S.fx.note : " — inside the normal band, no price-urgency copy needed.") ) : "";
+  $("steer-list").innerHTML = lines.map(l =>
+    '<div class="steer"><div class="top"><span class="sname">' + l.name + '</span><span class="call ' + l.call + '">' + l.call + '</span></div>' +
+    '<div class="sig">' + l.sig + '</div><div class="act">' + l.act + '</div></div>').join("") +
+    '<div class="steer"><div class="top"><span class="sname">Where the buyers are this month</span><span class="call hold">' + mk + '</span></div><div class="act">' + (S.cityNotes[mk] || "") + '</div>' +
+    (fxLine ? '<div class="sig" style="margin-top:6px;">' + fxLine + '</div>' : '') + '</div>';
+  $("steer-season").innerHTML = keys.map(k => {
+    const v = idx(k); const cls = v == null ? "" : v >= 108 ? " hi" : v <= 88 ? " lo" : "";
+    return '<div class="' + cls + (k === mk ? " now" : "") + '"><b>' + (v == null ? "—" : v) + '</b>' + k + (S.season.partial.includes(k) ? "*" : "") + '</div>';
+  }).join("");
+  $("steer-season-note").textContent = "Index = conversions per day ÷ average of Feb–Aug, Oct–Dec 2026 (" + avg.toFixed(1) + "/day). Jan ran on a smaller budget, Sep was paused 9–30 Sep, Dec* is 1–9 Dec only. Peaks: Jun (13.5/day) and Oct (13.2); troughs: Mar (Ramadan/Lebaran, 9.8) and Dec–Jan. Conversion rate is highest in Oct (32%) and Jan (31%), lowest in Mar and Sep (22%).";
+  $("steer-foot").textContent = "Rules: copper ±8% in a month flips NS Pipa Tembaga between push/hold/defend; R-22 direction drives the freon price copy; mesin cuci is CPA-only (trim above 1.2× target); kapasitor/kompresor never get a premium until a big buyer closes. City notes come from the Google Ads matched-locations report, Jan–Dec 2026, top 6 cities. Refresh the manual fields at the Monday Ads check.";
+}
+
+/* ---- Sina JSONP (SHFE copper, main contract CU0) ----
+   These endpoints return `var <name>=([…]);` and are loadable cross-origin
+   via a <script> tag (no CORS needed, no key, no Referer check). */
+function sinaJsonp(service, varName) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20" + varName + "=/" + service;
+    s.charset = "gbk";
+    const to = setTimeout(fail, 9000);
+    function fail() { cleanup(); reject(new Error("sina timeout")); }
+    function cleanup() { clearTimeout(to); s.remove(); }
+    s.onload = () => { cleanup(); const v = window[varName]; delete window[varName]; v ? resolve(v) : reject(new Error("sina empty")); };
+    s.onerror = () => { cleanup(); reject(new Error("sina load failed")); };
+    document.head.appendChild(s);
+  });
+}
+
+let shfeDaily = null; // fetched once per page load
+
+async function refreshSHFE(cnyPerUsd, idrPerUsd) {
+  let last, prevClose, tradeDate, fromSnap = false;
+  try {
+    const min = await sinaJsonp("InnerFuturesNewService.getMinLine?symbol=CU0", "_bijCuMin");
+    // First row carries extras: [time, price, avg, vol, hold, prevClose, tradingDate]
+    prevClose = parseFloat(min[0][5]);
+    tradeDate = min[0][6] || "";
+    last = parseFloat(min[min.length - 1][1]);
+
+    if (!shfeDaily) {
+      try { shfeDaily = await sinaJsonp("InnerFuturesNewService.getDailyKLine?symbol=CU0", "_bijCuDay"); }
+      catch (e) { shfeDaily = []; }
+    }
+  } catch (e) {
+    // Live feed unreachable (e.g. the claude.ai artifact copy) — fall back to the baked snapshot
+    if (typeof SNAPSHOT !== "undefined" && SNAPSHOT.shfe) {
+      last = SNAPSHOT.shfe.last; prevClose = SNAPSHOT.shfe.prevClose; tradeDate = SNAPSHOT.shfe.tradeDate;
+      if (!shfeDaily || !shfeDaily.length) shfeDaily = SNAPSHOT.shfeDaily || [];
+      cnyPerUsd = cnyPerUsd || SNAPSHOT.cny;
+      idrPerUsd = idrPerUsd || SNAPSHOT.idr;
+      fromSnap = true;
+    } else {
+      $("shfe-cny").textContent = "—";
+      $("shfe-foot").textContent = "Sina feed unreachable right now — using COMEX/LME tiles as reference. Hit refresh to retry.";
+      return false;
+    }
+  }
+  try {
+
+    $("shfe-delta").innerHTML = isFinite(prevClose) && prevClose > 0
+      ? deltaHTML((last / prevClose - 1) * 100, "vs prev close") : "";
+    if (cnyPerUsd) {
+      const usdInc = last / cnyPerUsd, usdEx = usdInc / CN_VAT;
+      $("shfe-cny").innerHTML = "$" + fmt(usdEx) + " <small>/t ex-VAT</small>";
+      $("shfe-sub").textContent = "¥" + fmt(last) + "/t SHFE · incl. VAT ≈ $" + fmt(usdInc) + "/t";
+      if (idrPerUsd) {
+        const rpKg = usdEx * idrPerUsd / 1000;
+        $("cu-idr").innerHTML = "Rp " + fmt(rpKg) + " <small>/kg</small>";
+        $("cu-idr-foot").textContent = "= ¥" + fmt(last) + "/t ÷ 1.13 VAT → USD → IDR (" + tradeDate + ")";
+      }
+    } else {
+      $("shfe-cny").innerHTML = "¥" + fmt(last) + " <small>/t</small>";
+      $("shfe-sub").textContent = "Main contract CU0 · " + tradeDate + " (FX feed down — showing yuan)";
+    }
+    $("shfe-foot").textContent = "SHFE main contract via Sina Finance · session of " + tradeDate + ". Ex-VAT = exchange quote ÷ 1.13 — comparable with COMEX/LME." +
+      (fromSnap ? " Snapshot of " + SNAPSHOT.asof + " — feeds can't run inside claude.ai." : "");
+
+    const closes = (shfeDaily || []).slice(-30).map(r => ({ v: parseFloat(r.c) }));
+    if (closes.length >= 2) { closes.push({ v: last }); sparkline("shfe-spark", closes); }
+
+    // 12-month trend chart: last close of each month, ex-VAT USD at today's rate
+    if (shfeDaily && shfeDaily.length && cnyPerUsd) {
+      const byMonth = new Map();
+      for (const r of shfeDaily) byMonth.set(r.d.slice(0, 7), r); // chronological → last row per month wins
+      const monthly = [...byMonth.values()].slice(-13).map(r => ({ d: r.d, v: parseFloat(r.c) / cnyPerUsd / CN_VAT }));
+      trendChart("tcu", "tcu-tt", monthly, (v, axis) => "$" + fmt(v) + (axis ? "" : "/t"));
+    }
+    window.__bijShfeLast = last; if (idrPerUsd) window.__bijIdr = idrPerUsd;
+    try { renderSteer(); } catch (e2) { console.warn("steer", e2); }
+    return fromSnap ? "snap" : true;
+  } catch (e) {
+    $("shfe-cny").textContent = "—";
+    $("shfe-foot").textContent = "Sina feed unreachable right now — using COMEX/LME tiles as reference. Hit refresh to retry.";
+    return false;
+  }
+}
+
+/* ---- live section (COMEX + FX) ---- */
+const HKEY = "bij_market_history_v1";
+const loadHist = () => { try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch { return []; } };
+
+function saveReading(cuLb, idr) {
+  const hist = loadHist();
+  const today = new Date().toISOString().slice(0, 10);
+  const point = { d: today, t: Date.now(), cu: cuLb, idr: idr };
+  if (hist.length && hist[hist.length - 1].d === today) hist[hist.length - 1] = point;
+  else hist.push(point);
+  try { localStorage.setItem(HKEY, JSON.stringify(hist.slice(-120))); } catch (e) { /* storage may be unavailable (private mode, artifact sandbox) */ }
+  return hist;
+}
+
+function prevReading(hist) {
+  const today = new Date().toISOString().slice(0, 10);
+  for (let i = hist.length - 1; i >= 0; i--) if (hist[i].d !== today) return hist[i];
+  return null;
+}
+
+function renderComexFx(cuLb, idr, cny, fxStamp) {
+  const cuT = cuLb * LB_PER_TONNE;
+  const hist = saveReading(cuLb, idr);
+  const prev = prevReading(hist);
+
+  $("cu-t").innerHTML = "$" + fmt(cuT) + " <small>/t</small>";
+  $("cu-sub").textContent = "$" + cuLb.toFixed(3) + "/lb · world price ex-VAT — compare with SHFE ex-VAT";
+  if (prev) {
+    $("cu-delta").innerHTML = deltaHTML((cuLb / prev.cu - 1) * 100, "vs " + prev.d);
+    $("cu-foot").textContent = hist.length + " saved readings — sparkline grows each day you open this.";
+  } else {
+    $("cu-delta").innerHTML = "";
+    $("cu-foot").textContent = "First reading saved — deltas and sparkline appear from your next visit.";
+  }
+  sparkline("cu-spark", hist.map(p => ({ v: p.cu })));
+
+  $("fx-idr").innerHTML = "Rp " + fmt(idr) + " <small>/USD</small>";
+  $("fx-sub").textContent = "¥1 (CNY) ≈ Rp " + fmt(idr / cny) + " — for RMB-quoted suppliers";
+  $("fx-delta").innerHTML = prev ? deltaHTML((idr / prev.idr - 1) * 100, "vs " + prev.d) : "";
+  $("fx-foot").textContent = "Mid-market rate, updated " + fxStamp + " UTC. Bank TT rates will differ.";
+  sparkline("fx-spark", hist.map(p => ({ v: p.idr })));
+}
+
+async function refreshLive() {
+  $("live-status").className = "";
+  $("live-status").textContent = "Refreshing…";
+  let cny = null, idr = null, fxStamp = "";
+  let okCount = 0, snapUsed = false;
+  const SNAP = (typeof SNAPSHOT !== "undefined") ? SNAPSHOT : null;
+
+  try {
+    const fxRes = await fetch("https://open.er-api.com/v6/latest/USD").then(r => r.json());
+    if (fxRes && fxRes.rates) { idr = fxRes.rates.IDR; cny = fxRes.rates.CNY; fxStamp = (fxRes.time_last_update_utc || "").slice(0, 22); }
+  } catch (e) { /* fall through */ }
+  if (idr == null && SNAP) { idr = SNAP.idr; cny = SNAP.cny; fxStamp = SNAP.fxStamp + " · snapshot " + SNAP.asof; snapUsed = true; }
+
+  try {
+    const cuRes = await fetch("https://api.gold-api.com/price/HG").then(r => r.json());
+    if (cuRes && cuRes.price && idr) { renderComexFx(cuRes.price, idr, cny || 6.79, fxStamp); okCount++; }
+    else throw new Error("no data");
+  } catch (e) {
+    if (SNAP && idr) { renderComexFx(SNAP.cuLb, idr, cny || 6.79, fxStamp); snapUsed = true; }
+    else {
+      const hist = loadHist();
+      if (hist.length) { const last = hist[hist.length - 1]; renderComexFx(last.cu, last.idr, 6.79, "(offline)"); }
+    }
+  }
+
+  const shfeRes = await refreshSHFE(cny, idr);
+  if (shfeRes === true) okCount++;
+  else if (shfeRes === "snap") snapUsed = true;
+
+  if (okCount > 0) {
+    $("live-status").textContent = "Live · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } else if (snapUsed && SNAP) {
+    $("live-status").textContent = "Snapshot of " + SNAP.asof + " — live feeds don't run inside claude.ai; the copy on this Mac stays live.";
+  } else {
+    $("live-status").className = "err";
+    $("live-status").textContent = "Couldn't reach the price feeds — check the connection and hit refresh.";
+  }
+}
+
+renderWeekly();
+try { renderSteer(); } catch (e) { console.warn("steer", e); }
+refreshLive();
+$("refresh-btn").addEventListener("click", refreshLive);
+setInterval(refreshLive, 5 * 60 * 1000);
+</script>
+</body>
+</html>
